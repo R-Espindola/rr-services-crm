@@ -5,6 +5,7 @@ import { getAdminSession } from '@/lib/admin-auth'
 import { sendWorkerPush } from '@/lib/worker-push-server'
 import { z } from 'zod'
 import { buildBookingNotification, dispatchBookingNotification } from '@/lib/notifications'
+import { roundMoney } from '@/lib/finance/money'
 
 export type AssignableWorker = { user_id: string; display_name: string; active: boolean }
 type ActionResult<T> = { success: true; data: T } | { success: false; error: string }
@@ -142,7 +143,7 @@ export async function agendarLimpezasRecorrentes(input: {
       p_service_type: input.serviceType.trim(),
       p_start_date: input.date,
       p_start_time: input.time,
-      p_total_amount: input.totalAmount,
+      p_total_amount: roundMoney(input.totalAmount),
       p_notes: notes as string | null,
       p_worker_user_id: workerUserId || null,
       p_frequency: frequency,
@@ -184,11 +185,105 @@ async function notifyWorkers(
   return results.find((result) => result.warning)?.warning
 }
 
+export async function saveServiceOrder(input: {
+  orderId: unknown
+  clientId: unknown
+  serviceType: unknown
+  scheduledDate: unknown
+  startTime: unknown
+  endTime: unknown
+  durationMinutes: unknown
+  totalAmount: unknown
+  paymentStatus: unknown
+  paymentMethod: unknown
+  status: unknown
+  notes: unknown
+  workerIds: unknown
+  retroactive: unknown
+  allowConflict: unknown
+}): Promise<ActionResult<{ id: string }>> {
+  try {
+    const auth = await getAdminClient()
+    if (!auth.success) return auth
+
+    const isUuid = (value: unknown): value is string =>
+      typeof value === 'string' && uuidPattern.test(value)
+    if (!isUuid(input.clientId) || typeof input.serviceType !== 'string'
+      || !input.serviceType.trim() || input.serviceType.length > 200
+      || typeof input.scheduledDate !== 'string'
+      || typeof input.startTime !== 'string'
+      || typeof input.endTime !== 'string'
+      || typeof input.totalAmount !== 'number' || !Number.isFinite(input.totalAmount) || input.totalAmount < 0
+      || typeof input.paymentStatus !== 'string' || !paymentStatuses.includes(input.paymentStatus as PaymentStatus)
+      || typeof input.status !== 'string' || !orderStatuses.includes(input.status as OrderStatus)
+      || !Array.isArray(input.workerIds) || input.workerIds.length > 2
+      || input.workerIds.some((workerId) => !isUuid(workerId))
+      || new Set(input.workerIds).size !== input.workerIds.length) {
+      return { success: false, error: 'Verifique os dados da limpeza e da equipa.' }
+    }
+
+    const paymentMethods = ['Dinheiro', 'MB Way', 'Cartao', 'Transferencia', 'Multibanco', 'Outro']
+    if (input.paymentMethod !== null
+      && (typeof input.paymentMethod !== 'string' || !paymentMethods.includes(input.paymentMethod))) {
+      return { success: false, error: 'Forma de pagamento inválida.' }
+    }
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.startTime)
+      || !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.endTime)) {
+      return { success: false, error: 'Indique horas de início e término válidas.' }
+    }
+
+    const duration = typeof input.durationMinutes === 'number' && Number.isInteger(input.durationMinutes)
+      ? input.durationMinutes
+      : null
+    const orderId = input.orderId === null || input.orderId === '' ? null : input.orderId
+    if (orderId !== null && !isUuid(orderId)) {
+      return { success: false, error: 'Limpeza inválida.' }
+    }
+
+    const { data, error } = await auth.supabase.rpc('admin_save_service_order', {
+      p_order_id: orderId,
+      p_client_id: input.clientId,
+      p_service_type: input.serviceType,
+      p_scheduled_date: input.scheduledDate,
+      p_start_time: input.startTime,
+      p_end_time: input.endTime,
+      p_duration_minutes: duration,
+      p_total_amount: roundMoney(input.totalAmount),
+      p_payment_status: input.status === 'cancelled' ? 'pending' : input.paymentStatus,
+      p_payment_method: input.paymentMethod,
+      p_status: input.status,
+      p_notes: typeof input.notes === 'string' ? input.notes : null,
+      p_worker_ids: input.workerIds,
+      p_retroactive: input.retroactive === true,
+      p_allow_conflict: input.allowConflict === true,
+    })
+    if (error) {
+      if (error.message.includes('conflito')) {
+        return { success: false, error: 'Existe conflito de horário para um dos funcionários selecionados.' }
+      }
+      return { success: false, error: 'Não foi possível guardar a limpeza.' }
+    }
+    const id = (data as { id?: unknown } | null)?.id
+    if (typeof id !== 'string') {
+      return { success: false, error: 'A base de dados não confirmou o registo da limpeza.' }
+    }
+
+    revalidatePath('/admin/servicos')
+    revalidatePath('/trabalhador/agenda')
+    revalidatePath('/admin')
+    return { success: true, data: { id } }
+  } catch {
+    return { success: false, error: 'Ocorreu um erro ao guardar a limpeza.' }
+  }
+}
+
 export async function updateBooking(input: {
   orderId: unknown
   scheduledDate: unknown
   status: unknown
   paymentStatus: unknown
+  paymentMethod: unknown
+  totalAmount: unknown
   workerUserId: unknown
 }): Promise<ActionResult<{ notificationWarning?: string }>> {
   try {
@@ -200,6 +295,10 @@ export async function updateBooking(input: {
         || Number.isNaN(Date.parse(input.scheduledDate))
         || typeof input.status !== 'string' || !orderStatuses.includes(input.status as OrderStatus)
         || typeof input.paymentStatus !== 'string' || !paymentStatuses.includes(input.paymentStatus as PaymentStatus)
+        || typeof input.totalAmount !== 'number' || !Number.isFinite(input.totalAmount) || input.totalAmount < 0
+        || (input.paymentMethod !== null
+          && (typeof input.paymentMethod !== 'string'
+            || !['Dinheiro', 'MB Way', 'Cartao', 'Transferencia', 'Multibanco', 'Outro'].includes(input.paymentMethod)))
         || (input.workerUserId !== null && input.workerUserId !== ''
           && (typeof input.workerUserId !== 'string' || !uuidPattern.test(input.workerUserId)))) {
       return { success: false, error: 'Verifique os dados da marcação.' }
@@ -221,8 +320,10 @@ export async function updateBooking(input: {
     const { data: updated, error: updateError } = await auth.supabase.from('orders')
       .update({
         scheduled_date: input.scheduledDate,
+        total_amount: roundMoney(input.totalAmount),
         status: input.status,
-        payment_status: input.paymentStatus,
+        payment_status: input.status === 'cancelled' ? 'pending' : input.paymentStatus,
+        ...(input.status === 'cancelled' ? {} : { payment_method: input.paymentMethod }),
         worker_user_id: workerUserId,
       })
       .eq('id', input.orderId)

@@ -11,42 +11,82 @@ export interface Client {
   address?: string
 }
 
-interface PricingRule {
-  id: string
-  valid_from: string
-  service_type: string
-  typology: string
-  frequency: string
-  base_price: number | string
-  extra_hourly_rate: number | string
-}
-
 const HOURLY_INTERNAL_COST = 9.5
 const REGIONAL_TRAVEL_COST = 3.5
 const SUPPLIES_COST_RATE = 0.05
-const SERVICE_TYPES = [
-  'Limpeza Residencial',
-  'Limpeza Comercial / Escritórios',
-  'Higienização de Estofados',
-  'Limpeza Profunda / Pós-Obra',
-  'Vidros e Caixilharia',
+const CLEANING_PLANS = [
+  { id: 'essencial', label: 'Essencial (Manutenção)', description: 'Limpeza regular do dia-a-dia', basePriceT2: 55, baseHoursT2: 2.5 },
+  { id: 'completo', label: 'Completo (Limpeza Geral)', description: 'Mais detalhe e mais tempo', basePriceT2: 70, baseHoursT2: 3.5 },
+  { id: 'profundo', label: 'Profundo / Pós-Obra', description: 'Limpeza a fundo', basePriceT2: 155, baseHoursT2: 7.5 },
 ] as const
 
-const todayLocal = () => {
-  const now = new Date()
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+const UPHOLSTERY_ITEMS = [
+  { id: 'sofa-2', label: 'Sofá 2 lugares', basePrice: 60, hours: 1 },
+  { id: 'sofa-3', label: 'Sofá 3 lugares', basePrice: 90, hours: 1.25 },
+  { id: 'sofa-4', label: 'Sofá 4 lugares', basePrice: 120, hours: 1.75 },
+  { id: 'sofa-5-plus', label: 'Sofá 5+ / canto', basePrice: 150, hours: 2 },
+  { id: 'chaise-longue', label: 'Chaise longue', basePrice: 40, hours: 0.75 },
+  { id: 'poltrona', label: 'Poltrona', basePrice: 40, hours: 0.75 },
+  { id: 'colchao-solteiro', label: 'Colchão solteiro', basePrice: 35, hours: 0.75 },
+  { id: 'colchao-casal', label: 'Colchão casal', basePrice: 50, hours: 1 },
+] as const
+
+const GLASS_PACKAGES = [
+  { id: 't1', label: 'Pacote Vidros T1', typology: 'T1', price: 50, hours: 1.25 },
+  { id: 't2', label: 'Pacote Vidros T2', typology: 'T2', price: 50, hours: 1.5 },
+  { id: 't3', label: 'Pacote Vidros T3', typology: 'T3', price: 65, hours: 2 },
+  { id: 't4', label: 'Pacote Vidros T4 / Moradia', typology: 'T4 / Moradia', price: 90, hours: 3 },
+] as const
+
+const UPHOLSTERY_DIRTINESS_LEVELS = [
+  { id: 'leve', label: 'Leve', factor: 1 },
+  { id: 'media', label: 'Média', factor: 1.25 },
+  { id: 'pesada', label: 'Pesada', factor: 1.5 },
+] as const
+
+const TYPOLOGY_FACTORS: Record<string, { price: number; hours: number }> = {
+  T1: { price: 0.9, hours: 0.85 },
+  T2: { price: 1.0, hours: 1.0 },
+  T3: { price: 1.2, hours: 1.25 },
+  T4: { price: 1.45, hours: 1.5 },
 }
 
-function currentRulesFor(rules: PricingRule[], serviceType: string, frequency?: string) {
-  const latestByKey = new Map<string, PricingRule>()
-  rules
-    .filter((rule) => rule.service_type === serviceType && (!frequency || rule.frequency === frequency) && rule.valid_from <= todayLocal())
-    .sort((a, b) => b.valid_from.localeCompare(a.valid_from))
-    .forEach((rule) => {
-      const key = `${rule.frequency}:${rule.typology}`
-      if (!latestByKey.has(key)) latestByKey.set(key, rule)
-    })
-  return [...latestByKey.values()]
+const FREQUENCY_FACTORS: Record<string, number> = {
+  pontual: 1.1,
+  quinzenal: 1.0,
+  semanal: 0.95,
+  '3x/semana': 0.9,
+}
+
+const MIN_PRICE = 50
+const DEFAULT_TYPOLOGIES = ['T1', 'T2', 'T3', 'T4'] as const
+const DEFAULT_FREQUENCIES = ['pontual', 'quinzenal', 'semanal', '3x/semana'] as const
+type CleaningPlanId = typeof CLEANING_PLANS[number]['id']
+type ServiceCategory = 'residential' | 'upholstery' | 'glass'
+type UpholsteryItemId = typeof UPHOLSTERY_ITEMS[number]['id']
+type GlassPackageId = typeof GLASS_PACKAGES[number]['id']
+type UpholsteryDirtiness = typeof UPHOLSTERY_DIRTINESS_LEVELS[number]['id']
+
+function calculatePlanPricing(planId: string, typology: string, frequency: string): { price: number; hours: number } {
+  const plan = CLEANING_PLANS.find((item) => item.id === planId) ?? CLEANING_PLANS[0]
+  const typFactor = TYPOLOGY_FACTORS[typology] ?? TYPOLOGY_FACTORS.T2
+  const freqFactor = FREQUENCY_FACTORS[frequency] ?? 1
+  const rawPrice = plan.basePriceT2 * typFactor.price * freqFactor
+  const price = Math.max(MIN_PRICE, Math.round(rawPrice))
+  const hours = Math.round(plan.baseHoursT2 * typFactor.hours * 2) / 2
+  return { price, hours }
+}
+
+function calculateUpholsteryPricing(itemId: UpholsteryItemId, dirtiness: UpholsteryDirtiness) {
+  const item = UPHOLSTERY_ITEMS.find((entry) => entry.id === itemId) ?? UPHOLSTERY_ITEMS[0]
+  const level = UPHOLSTERY_DIRTINESS_LEVELS.find((entry) => entry.id === dirtiness) ?? UPHOLSTERY_DIRTINESS_LEVELS[0]
+  const price = Math.max(MIN_PRICE, Math.round(item.basePrice * level.factor * 100) / 100)
+  return { price, hours: item.hours }
+}
+
+function calculateGlassPricing(packageId: GlassPackageId) {
+  const selectedPackage = GLASS_PACKAGES.find((item) => item.id === packageId) ?? GLASS_PACKAGES[0]
+  return { ...selectedPackage, price: Math.max(MIN_PRICE, selectedPackage.price) }
 }
 
 const frequencyLabel = (frequency: string) => {
@@ -98,6 +138,11 @@ export default function QuotesPage() {
   const [newClientPhone, setNewClientPhone] = useState('')
   const [newClientEmail, setNewClientEmail] = useState('')
   const [newClientAddress, setNewClientAddress] = useState('')
+  const [serviceCategory, setServiceCategory] = useState<ServiceCategory>('residential')
+  const [cleaningPlan, setCleaningPlan] = useState<CleaningPlanId>('essencial')
+  const [upholsteryItem, setUpholsteryItem] = useState<UpholsteryItemId>('sofa-2')
+  const [upholsteryDirtiness, setUpholsteryDirtiness] = useState<UpholsteryDirtiness>('leve')
+  const [glassPackage, setGlassPackage] = useState<GlassPackageId>('t1')
   const [serviceType, setServiceType] = useState('Limpeza Residencial')
   const [typology, setTypology] = useState('T2')
   const [frequency, setFrequency] = useState('semanal')
@@ -105,9 +150,6 @@ export default function QuotesPage() {
   const [discount, setDiscount] = useState('0')
   const [estimatedHours, setEstimatedHours] = useState('3')
   const [notes, setNotes] = useState('')
-  const [pricingRules, setPricingRules] = useState<PricingRule[]>([])
-  const [priceMatched, setPriceMatched] = useState(false)
-
   useEffect(() => {
     fetchData()
   }, [])
@@ -125,27 +167,8 @@ export default function QuotesPage() {
       .select('id, name, phone, email, address')
       .order('name', { ascending: true })
 
-    const { data: pricingData, error: pricingError } = await supabase
-      .from('pricing_rules')
-      .select('id, valid_from, service_type, typology, frequency, base_price, extra_hourly_rate')
-      .lte('valid_from', todayLocal())
-      .order('valid_from', { ascending: false })
-
     if (quotesData) setQuotes(quotesData as Quote[])
     if (clientsData) setClients(clientsData as Client[])
-    if (!pricingError) {
-      const rules = (pricingData ?? []) as PricingRule[]
-      setPricingRules(rules)
-      const initialRule = currentRulesFor(rules, 'Limpeza Residencial', 'semanal').find((rule) => rule.typology === 'T2')
-        ?? currentRulesFor(rules, 'Limpeza Residencial', 'semanal')[0]
-      if (initialRule) {
-        setServiceType(initialRule.service_type)
-        setFrequency(initialRule.frequency)
-        setTypology(initialRule.typology)
-        setSubtotal(Number(initialRule.base_price).toFixed(2))
-        setPriceMatched(true)
-      }
-    }
     setLoading(false)
   }
 
@@ -165,27 +188,49 @@ export default function QuotesPage() {
     ? (((totalVal - estimatedCostNum) / totalVal) * 100).toFixed(1)
     : '0.0'
 
-  const rulesForService = currentRulesFor(pricingRules, serviceType)
-  const availableFrequencies = [...new Set(rulesForService.map((rule) => rule.frequency))]
-  const rulesForSelection = currentRulesFor(pricingRules, serviceType, frequency)
-  const availableTypologies = [...new Set(rulesForSelection.map((rule) => rule.typology))]
-  const selectedPricingRule = rulesForSelection.find((rule) => rule.typology === typology)
+  const planPricing = calculatePlanPricing(cleaningPlan, typology, frequency)
+  const upholsteryPricing = calculateUpholsteryPricing(upholsteryItem, upholsteryDirtiness)
+  const glassPricing = calculateGlassPricing(glassPackage)
 
-  function handlePricingSelection(nextService: string, nextFrequency?: string, nextTypology?: string) {
-    const rules = currentRulesFor(pricingRules, nextService)
-    const selectedFrequency = nextFrequency && rules.some((rule) => rule.frequency === nextFrequency)
-      ? nextFrequency
-      : rules[0]?.frequency ?? nextFrequency ?? ''
-    const choices = currentRulesFor(pricingRules, nextService, selectedFrequency)
-    const selectedRule = choices.find((rule) => rule.typology === nextTypology) ?? choices[0]
+  function applyPlanPricing(planId: CleaningPlanId, nextTypology?: string, nextFrequency?: string) {
+    const selectedTypology = nextTypology ?? typology
+    const selectedFrequency = nextFrequency ?? frequency
+    const pricing = calculatePlanPricing(planId, selectedTypology, selectedFrequency)
 
-    setServiceType(nextService)
+    setServiceCategory('residential')
+    setCleaningPlan(planId)
+    setTypology(selectedTypology)
     setFrequency(selectedFrequency)
-    setTypology(selectedRule?.typology ?? '')
-    setPriceMatched(Boolean(selectedRule))
-    setSubtotal(selectedRule ? Number(selectedRule.base_price).toFixed(2) : '')
+    setSubtotal(pricing.price.toFixed(2))
+    setEstimatedHours(String(pricing.hours))
+    setServiceType(planId === 'profundo' ? 'Limpeza Profunda / Pós-Obra' : 'Limpeza Residencial')
   }
 
+  function applyUpholsteryPricing(itemId: UpholsteryItemId, dirtiness = upholsteryDirtiness) {
+    const item = UPHOLSTERY_ITEMS.find((entry) => entry.id === itemId) ?? UPHOLSTERY_ITEMS[0]
+    const pricing = calculateUpholsteryPricing(itemId, dirtiness)
+
+    setServiceCategory('upholstery')
+    setUpholsteryItem(itemId)
+    setUpholsteryDirtiness(dirtiness)
+    setServiceType('Higienização de Estofados')
+    setTypology(item.label)
+    setFrequency('pontual')
+    setSubtotal(pricing.price.toFixed(2))
+    setEstimatedHours(String(pricing.hours))
+  }
+
+  function applyGlassPricing(packageId: GlassPackageId) {
+    const selectedPackage = calculateGlassPricing(packageId)
+
+    setServiceCategory('glass')
+    setGlassPackage(packageId)
+    setServiceType('Vidros e Caixilharia')
+    setTypology(selectedPackage.typology)
+    setFrequency('pontual')
+    setSubtotal(selectedPackage.price.toFixed(2))
+    setEstimatedHours(String(selectedPackage.hours))
+  }
   const currentMonthQuotes = quotes.filter((quote) => {
     const createdAt = new Date(quote.created_at)
     const now = new Date()
@@ -231,18 +276,19 @@ export default function QuotesPage() {
   }
 
   function openCreateModal() {
-    const currentRule = rulesForSelection.find((rule) => rule.typology === typology) ?? rulesForSelection[0]
-    if (currentRule) {
-      setTypology(currentRule.typology)
-      setSubtotal(Number(currentRule.base_price).toFixed(2))
-      setPriceMatched(true)
-    }
+    applyPlanPricing('essencial', 'T2', 'semanal')
     setShowModal(true)
   }
 
   async function handleCreateQuote(e: React.FormEvent) {
     e.preventDefault()
     setSubmitting(true)
+
+    if (subtotalNum < MIN_PRICE) {
+      alert(`O valor mínimo por proposta é ${MIN_PRICE.toFixed(2)} €.`)
+      setSubmitting(false)
+      return
+    }
 
     let clientIdToUse = selectedClientId
 
@@ -353,6 +399,11 @@ export default function QuotesPage() {
     setNewClientPhone('')
     setNewClientEmail('')
     setNewClientAddress('')
+    setServiceCategory('residential')
+    setCleaningPlan('essencial')
+    setUpholsteryItem('sofa-2')
+    setUpholsteryDirtiness('leve')
+    setGlassPackage('t1')
     setServiceType('Limpeza Residencial')
     setTypology('T2')
     setFrequency('semanal')
@@ -669,7 +720,7 @@ export default function QuotesPage() {
             <div className="flex justify-between items-center border-b border-slate-100 pb-4">
               <div>
                 <h2 className="text-xl sm:text-2xl font-extrabold text-[#0B192C]">Criar Nova Proposta</h2>
-                <p className="text-xs text-slate-500 mt-0.5">Selecione o cliente, tarifa e verifique os custos internos.</p>
+                <p className="text-xs text-slate-500 mt-0.5">Selecione o cliente e o plano, ajuste o valor e verifique os custos internos.</p>
               </div>
               <button onClick={closeModal} className="text-slate-400 hover:text-slate-700 w-9 h-9 flex items-center justify-center rounded-xl bg-slate-100 font-bold text-sm transition">✕</button>
             </div>
@@ -742,60 +793,140 @@ export default function QuotesPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Tipo de Serviço</label>
-                  <select
-                    value={serviceType}
-                    onChange={(e) => handlePricingSelection(e.target.value, frequency, typology)}
-                    className="w-full p-3 border border-slate-300 rounded-xl text-xs font-semibold bg-slate-50 outline-none focus:ring-2 focus:ring-[#00D4FF]"
-                  >
-                    {SERVICE_TYPES.map((type) => (
-                      <option key={type} value={type}>{type}</option>
-                    ))}
-                  </select>
+              <section className="space-y-3">
+                <h3 className="text-[11px] font-bold uppercase text-slate-700">Categoria de serviço</h3>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {([
+                    { id: 'residential', label: 'Residencial / Profunda' },
+                    { id: 'upholstery', label: 'Estofados & Colchões' },
+                    { id: 'glass', label: 'Vidros e Caixilharia' },
+                  ] as const).map((category) => (
+                    <button
+                      key={category.id}
+                      type="button"
+                      aria-pressed={serviceCategory === category.id}
+                      onClick={() => {
+                        if (category.id === 'residential') applyPlanPricing(cleaningPlan, 'T2', 'semanal')
+                        if (category.id === 'upholstery') applyUpholsteryPricing(upholsteryItem)
+                        if (category.id === 'glass') applyGlassPricing(glassPackage)
+                      }}
+                      className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${serviceCategory === category.id ? 'border-[#00D4FF] bg-cyan-50 text-[#0B192C] ring-2 ring-cyan-100' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'}`}
+                    >
+                      {category.label}
+                    </button>
+                  ))}
+                </div>
+              </section>
+
+              {serviceCategory === 'residential' && <section className="space-y-3">
+                <h3 className="text-[11px] font-bold uppercase text-slate-700">Plano de limpeza</h3>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {CLEANING_PLANS.map((plan) => (
+                    <button
+                      key={plan.id}
+                      type="button"
+                      aria-pressed={cleaningPlan === plan.id}
+                      onClick={() => applyPlanPricing(plan.id)}
+                      className={`rounded-xl border p-3 text-left transition-colors ${cleaningPlan === plan.id ? 'border-[#00D4FF] bg-cyan-50 ring-2 ring-cyan-100' : 'border-slate-200 bg-white hover:border-slate-300'}`}
+                    >
+                      <span className="block text-xs font-extrabold text-[#0B192C]">{plan.label}</span>
+                      <span className="mt-1 block text-[10px] leading-relaxed text-slate-500">{plan.description}</span>
+                      <span className="mt-2 block text-[10px] font-bold tabular-nums text-slate-700">T2 desde {plan.basePriceT2.toFixed(2)} € · {plan.baseHoursT2} h</span>
+                    </button>
+                  ))}
                 </div>
 
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="quote-typology" className="mb-1 block text-[11px] font-bold uppercase text-slate-700">Tipologia</label>
+                    <select
+                      id="quote-typology"
+                      value={typology}
+                      onChange={(e) => applyPlanPricing(cleaningPlan, e.target.value, frequency)}
+                      className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#00D4FF]"
+                    >
+                      {DEFAULT_TYPOLOGIES.map((value) => <option key={value} value={value}>{value}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="quote-frequency" className="mb-1 block text-[11px] font-bold uppercase text-slate-700">Frequência</label>
+                    <select
+                      id="quote-frequency"
+                      value={frequency}
+                      onChange={(e) => applyPlanPricing(cleaningPlan, typology, e.target.value)}
+                      className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#00D4FF]"
+                    >
+                      {DEFAULT_FREQUENCIES.map((value) => <option key={value} value={value}>{frequencyLabel(value)}</option>)}
+                    </select>
+                  </div>
+                </div>
+
+                <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
+                  ✓ Preço calculado: <strong className="tabular-nums">{planPricing.price.toFixed(2)} €</strong>
+                  {' · '}Horas estimadas: <strong className="tabular-nums">{planPricing.hours} h</strong>
+                  {' · '}Podes ajustar o valor e as horas abaixo.
+                </div>
+              </section>}
+
+              {serviceCategory === 'upholstery' && <section className="space-y-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="quote-upholstery-item" className="mb-1 block text-[11px] font-bold uppercase text-slate-700">Artigo</label>
+                    <select
+                      id="quote-upholstery-item"
+                      value={upholsteryItem}
+                      onChange={(e) => {
+                        const item = UPHOLSTERY_ITEMS.find((entry) => entry.id === e.target.value)
+                        if (item) applyUpholsteryPricing(item.id)
+                      }}
+                      className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#00D4FF]"
+                    >
+                      {UPHOLSTERY_ITEMS.map((item) => <option key={item.id} value={item.id}>{item.label} · base {item.basePrice.toFixed(2)} €</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="quote-upholstery-dirtiness" className="mb-1 block text-[11px] font-bold uppercase text-slate-700">Grau de sujidade</label>
+                    <select
+                      id="quote-upholstery-dirtiness"
+                      value={upholsteryDirtiness}
+                      onChange={(e) => {
+                        const level = UPHOLSTERY_DIRTINESS_LEVELS.find((entry) => entry.id === e.target.value)
+                        if (level) applyUpholsteryPricing(upholsteryItem, level.id)
+                      }}
+                      className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#00D4FF]"
+                    >
+                      {UPHOLSTERY_DIRTINESS_LEVELS.map((level) => <option key={level.id} value={level.id}>{level.label} · ×{level.factor.toFixed(2)}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
+                  ✓ Preço calculado: <strong className="tabular-nums">{upholsteryPricing.price.toFixed(2)} €</strong>
+                  {' · '}Horas estimadas: <strong className="tabular-nums">{upholsteryPricing.hours} h</strong>
+                  {' · '}Podes ajustar o valor e as horas abaixo.
+                </div>
+              </section>}
+
+              {serviceCategory === 'glass' && <section className="space-y-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Tipologia / Item</label>
+                  <label htmlFor="quote-glass-package" className="mb-1 block text-[11px] font-bold uppercase text-slate-700">Pacote</label>
                   <select
-                    value={typology}
+                    id="quote-glass-package"
+                    value={glassPackage}
                     onChange={(e) => {
-                      const nextTypology = e.target.value
-                      setTypology(nextTypology)
-                      const matchedRule = rulesForSelection.find((r) => r.typology === nextTypology)
-                      if (matchedRule) {
-                        setSubtotal(Number(matchedRule.base_price).toFixed(2))
-                        setPriceMatched(true)
-                      }
+                      const selectedPackage = GLASS_PACKAGES.find((item) => item.id === e.target.value)
+                      if (selectedPackage) applyGlassPricing(selectedPackage.id)
                     }}
-                    className="w-full p-3 border border-slate-300 rounded-xl text-xs font-semibold bg-slate-50 outline-none focus:ring-2 focus:ring-[#00D4FF]"
+                    className="w-full rounded-xl border border-slate-300 bg-slate-50 p-3 text-xs font-semibold outline-none focus:ring-2 focus:ring-[#00D4FF]"
                   >
-                    {availableTypologies.map((t) => (
-                      <option key={t} value={t}>{t}</option>
-                    ))}
+                    {GLASS_PACKAGES.map((item) => <option key={item.id} value={item.id}>{item.label} · {item.price.toFixed(2)} € · {item.hours} h</option>)}
                   </select>
                 </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase mb-1">Frequência</label>
-                  <select
-                    value={frequency}
-                    onChange={(e) => handlePricingSelection(serviceType, e.target.value, typology)}
-                    className="w-full p-3 border border-slate-300 rounded-xl text-xs font-semibold bg-slate-50 outline-none focus:ring-2 focus:ring-[#00D4FF]"
-                  >
-                    {availableFrequencies.map((freq) => (
-                      <option key={freq} value={freq}>{frequencyLabel(freq)}</option>
-                    ))}
-                  </select>
+                <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
+                  ✓ Preço calculado: <strong className="tabular-nums">{glassPricing.price.toFixed(2)} €</strong>
+                  {' · '}Horas estimadas: <strong className="tabular-nums">{glassPricing.hours} h</strong>
+                  {' · '}Podes ajustar o valor e as horas abaixo.
                 </div>
-              </div>
-
-              {priceMatched && selectedPricingRule && (
-                <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl font-medium">
-                  ✓ Preço base carregado do tarifário: <strong>{Number(selectedPricingRule.base_price).toFixed(2)} €</strong>. Pode ajustar o valor livremente abaixo.
-                </div>
-              )}
+              </section>}
 
               {/* BLOCO FINANCEIRO */}
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-4">
@@ -834,7 +965,7 @@ export default function QuotesPage() {
                     <label className="block text-[10px] font-bold uppercase text-slate-500 mb-1">Horas Estimadas</label>
                     <input
                       type="number"
-                      step="0.5"
+                      step="0.25"
                       value={estimatedHours}
                       onChange={(e) => setEstimatedHours(e.target.value)}
                       className="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-bold bg-white"

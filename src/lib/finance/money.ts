@@ -20,6 +20,15 @@ function normalizeMoneyValue(value: unknown) {
   return Number.isFinite(parsed) ? parsed : 0
 }
 
+export function roundMoney(value: unknown) {
+  const normalized = normalizeMoneyValue(value)
+  return Math.round((normalized + Number.EPSILON) * 100) / 100
+}
+
+export function formatMoney(value: unknown) {
+  return roundMoney(value).toFixed(2)
+}
+
 export function toCents(value: unknown) {
   return Math.round(normalizeMoneyValue(value) * 100)
 }

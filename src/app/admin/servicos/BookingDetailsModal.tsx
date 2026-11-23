@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { supabase } from '@/lib/supabase'
 import type { Order as ServiceBooking } from './page'
 import { deleteBooking, updateBooking, type AssignableWorker } from './actions'
+import { formatMoney, roundMoney } from '@/lib/finance/money'
 
 function errorMessage(error: unknown) {
   return error && typeof error === 'object' && 'message' in error
@@ -31,6 +32,8 @@ export default function BookingDetailsModal({
   const [editTime, setEditTime] = useState(hasScheduledDate ? scheduledDate.toTimeString().slice(0, 5) : '')
   const [editStatus, setEditStatus] = useState(booking.status || 'pending')
   const [editPaymentStatus, setEditPaymentStatus] = useState(booking.payment_status || 'pending')
+  const [editPaymentMethod, setEditPaymentMethod] = useState(booking.payment_method || '')
+  const [editTotalAmount, setEditTotalAmount] = useState(formatMoney(booking.total_amount))
   const [editWorkerUserId, setEditWorkerUserId] = useState(booking.assigned_worker_id || booking.worker_user_id || '')
   const [updating, setUpdating] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -65,12 +68,19 @@ export default function BookingDetailsModal({
 
     try {
       const newDateTime = new Date(`${editDate}T${editTime}:00`).toISOString()
+      const roundedAmount = roundMoney(editTotalAmount)
+      if (!Number.isFinite(roundedAmount) || roundedAmount < 0) {
+        setErrorMsg('Indique um valor válido para o serviço.')
+        return
+      }
 
       const result = await updateBooking({
         orderId: booking.id,
         scheduledDate: newDateTime,
         status: editStatus,
         paymentStatus: editPaymentStatus,
+        paymentMethod: editStatus === 'cancelled' ? booking.payment_method ?? null : editPaymentMethod || null,
+        totalAmount: roundedAmount,
         workerUserId: editWorkerUserId || null,
       })
       if (!result.success) {
@@ -155,7 +165,22 @@ export default function BookingDetailsModal({
         <div className="space-y-4 text-sm text-slate-700">
           <div>
             <span className="block text-xs font-semibold text-slate-400 uppercase">Tipo de Serviço</span>
-            <p className="text-base font-bold text-[#0B192C] mt-0.5">{booking.service_type} ({Number(booking.total_amount).toFixed(2)} €)</p>
+            <p className="text-base font-bold text-[#0B192C] mt-0.5">{booking.service_type} ({formatMoney(editTotalAmount)} €)</p>
+          </div>
+
+          <div className="p-3.5 bg-slate-50/70 border border-slate-200 rounded-2xl">
+            <label htmlFor="modal-edit-total-amount" className="block text-xs font-bold text-[#0B192C] uppercase mb-1.5">
+              Valor do Serviço (€)
+            </label>
+            <input
+              id="modal-edit-total-amount"
+              type="number"
+              step="0.01"
+              min="0"
+              value={editTotalAmount}
+              onChange={(e) => setEditTotalAmount(e.target.value)}
+              className="w-full px-3.5 py-2.5 sm:py-2 bg-white border border-slate-300 rounded-xl text-base sm:text-xs font-semibold tabular-nums text-slate-800 outline-none focus:ring-2 focus:ring-[#00D4FF]"
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-3.5 border border-slate-200 rounded-2xl">
@@ -215,7 +240,11 @@ export default function BookingDetailsModal({
               <select
                 id="modal-edit-status"
                 value={editStatus}
-                onChange={(e) => setEditStatus(e.target.value)}
+                onChange={(e) => {
+                  const nextStatus = e.target.value
+                  setEditStatus(nextStatus)
+                  if (nextStatus === 'cancelled') setEditPaymentStatus('pending')
+                }}
                 className="w-full px-3.5 py-2.5 sm:py-2 bg-white border border-slate-300 rounded-xl text-base sm:text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#00D4FF]"
               >
                 <option value="pending">🟡 Agendado / Pendente</option>
@@ -236,10 +265,32 @@ export default function BookingDetailsModal({
                 id="modal-edit-payment"
                 value={editPaymentStatus}
                 onChange={(e) => setEditPaymentStatus(e.target.value)}
+                disabled={editStatus === 'cancelled'}
                 className="w-full px-3.5 py-2.5 sm:py-2 bg-white border border-slate-300 rounded-xl text-base sm:text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#00D4FF]"
               >
                 <option value="pending">⏳ Falta Pagar</option>
                 <option value="paid">✅ Pago</option>
+              </select>
+            </div>
+
+            <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-2xl">
+              <label htmlFor="modal-edit-payment-method" className="block text-xs font-bold text-[#0B192C] uppercase mb-1.5">
+                Forma de Pagamento
+              </label>
+              <select
+                id="modal-edit-payment-method"
+                value={editPaymentMethod}
+                onChange={(e) => setEditPaymentMethod(e.target.value)}
+                disabled={editStatus === 'cancelled'}
+                className="w-full px-3.5 py-2.5 sm:py-2 bg-white border border-slate-300 rounded-xl text-base sm:text-xs font-semibold text-slate-800 outline-none focus:ring-2 focus:ring-[#00D4FF] disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
+              >
+                <option value="">Não especificada</option>
+                <option value="Dinheiro">Dinheiro</option>
+                <option value="MB Way">MB Way</option>
+                <option value="Cartao">Cartão</option>
+                <option value="Transferencia">Transferência</option>
+                <option value="Multibanco">Multibanco</option>
+                <option value="Outro">Outro</option>
               </select>
             </div>
           </div>

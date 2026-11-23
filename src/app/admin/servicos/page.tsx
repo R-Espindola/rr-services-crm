@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import ServiceMetrics from './ServiceMetrics';
 import BookingDetailsModal from './BookingDetailsModal';
-import { agendarLimpezasRecorrentes, atribuirFuncionarioAMarcacao, deleteBooking, listAssignableWorkers, updateOrderStatus, type AssignableWorker } from './actions';
+import { agendarLimpezasRecorrentes, atribuirFuncionarioAMarcacao, deleteBooking, listAssignableWorkers, saveServiceOrder, updateOrderStatus, type AssignableWorker } from './actions';
+import { formatMoney, roundMoney, sumCents } from '@/lib/finance/money';
 
 export interface Order {
   id: string;
@@ -14,6 +15,10 @@ export interface Order {
   total_amount: number;
   status: string;
   payment_status?: string | null;
+  payment_method?: string | null;
+  duration_minutes?: number | null;
+  registered_retroactively?: boolean | null;
+  assigned_workers?: Array<{ worker_user_id: string; display_name: string }>;
   worker_user_id?: string | null;
   assigned_worker_id?: string | null;
   recurring_schedule_id?: string | null;
@@ -106,7 +111,7 @@ export default function AgendaPage() {
   const [assignmentBusy, setAssignmentBusy] = useState<string | null>(null);
   const [assignmentFeedback, setAssignmentFeedback] = useState<{ message: string; error: boolean } | null>(null);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<'tabela' | 'calendario'>('tabela');
+  const [viewMode, setViewMode] = useState<'tabela' | 'cliente' | 'calendario'>('tabela');
   const [calendarSubView, setCalendarSubView] = useState<'mensal' | 'semanal' | 'diario'>('mensal');
   const [currentDate, setCurrentDate] = useState<Date>(new Date());
   
@@ -118,18 +123,23 @@ export default function AgendaPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterPayment, setFilterPayment] = useState<string>('all');
   const [filterWorker, setFilterWorker] = useState<string>('all');
-  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [filterStatus, setFilterStatus] = useState<'all' | 'pending' | 'active' | 'completed'>('all');
 
   // Estado do Modal de Novo Agendamento
   const [submitting, setSubmitting] = useState(false);
   const [selectedClientId, setSelectedClientId] = useState('');
   const [selectedWorkerUserId, setSelectedWorkerUserId] = useState('');
+  const [selectedSecondWorkerUserId, setSelectedSecondWorkerUserId] = useState('');
   const [frequency, setFrequency] = useState<'once' | 'weekly' | 'biweekly'>('once');
   const [occurrences, setOccurrences] = useState(6);
   const [serviceType, setServiceType] = useState('Limpeza Residencial');
   const [scheduledDate, setScheduledDate] = useState('');
   const [scheduledTime, setScheduledTime] = useState('09:00');
+  const [scheduledEndTime, setScheduledEndTime] = useState('11:00');
+  const [paymentStatus, setPaymentStatus] = useState<'pending' | 'paid'>('pending');
+  const [paymentMethod, setPaymentMethod] = useState('');
+  const [retroactive, setRetroactive] = useState(false);
   const [totalAmount, setTotalAmount] = useState('60.00');
   const [notes, setNotes] = useState('');
   const [pricingRules, setPricingRules] = useState<PricingRule[]>([]);
@@ -149,7 +159,7 @@ export default function AgendaPage() {
       const initialRule = latestPricingRules(loadedRules, 'Limpeza Residencial', 'semanal')[0];
       if (initialRule) {
         setTypology(initialRule.typology);
-        setTotalAmount(Number(initialRule.base_price).toFixed(2));
+        setTotalAmount(formatMoney(initialRule.base_price));
         setMatchedPrice(true);
       }
     } catch {
@@ -163,7 +173,7 @@ export default function AgendaPage() {
     const nextRule = options.find((rule) => rule.typology === requestedTypology) ?? options[0];
     setTypology(nextRule?.typology ?? '');
     if (nextRule) {
-      setTotalAmount(Number(nextRule.base_price).toFixed(2));
+      setTotalAmount(formatMoney(nextRule.base_price));
       setMatchedPrice(true);
     } else {
       setTotalAmount('');
@@ -190,7 +200,28 @@ export default function AgendaPage() {
       .order('scheduled_date', { ascending: sortOrder === 'asc' });
 
     if (!error && data) {
-      setOrders(data as Order[]);
+      const loaded = data as Order[];
+      const { data: assignments } = await supabase
+        .from('order_worker_assignments')
+        .select('order_id, worker_user_id, worker_profiles(display_name)');
+      const namesByOrder = new Map<string, Array<{ worker_user_id: string; display_name: string }>>();
+      for (const assignment of (assignments ?? []) as Array<{
+        order_id: string;
+        worker_user_id: string;
+        worker_profiles?: { display_name: string } | Array<{ display_name: string }>;
+      }>) {
+        const profile = Array.isArray(assignment.worker_profiles)
+          ? assignment.worker_profiles[0]
+          : assignment.worker_profiles;
+        const current = namesByOrder.get(assignment.order_id) ?? [];
+        current.push({ worker_user_id: assignment.worker_user_id, display_name: profile?.display_name ?? 'Funcionário' });
+        namesByOrder.set(assignment.order_id, current);
+      }
+      setOrders(loaded.map((order) => ({
+        ...order,
+        total_amount: roundMoney(order.total_amount),
+        assigned_workers: namesByOrder.get(order.id) ?? [],
+      })));
     }
     setLoading(false);
   }, [sortOrder]);
@@ -238,42 +269,91 @@ export default function AgendaPage() {
       setAssignmentFeedback({ message: 'Por favor, selecione um cliente.', error: true });
       return;
     }
+    if (selectedSecondWorkerUserId && selectedSecondWorkerUserId === selectedWorkerUserId) {
+      setAssignmentFeedback({ message: 'Selecione dois funcionários diferentes.', error: true });
+      return;
+    }
+    const [startHour, startMinute] = scheduledTime.split(':').map(Number);
+    const [endHour, endMinute] = scheduledEndTime.split(':').map(Number);
+    const durationMinutes = (endHour * 60 + endMinute) - (startHour * 60 + startMinute);
+    if (durationMinutes <= 0) {
+      setAssignmentFeedback({ message: 'A hora de término deve ser posterior à hora de início.', error: true });
+      return;
+    }
 
     setSubmitting(true);
     setAssignmentFeedback(null);
     try {
-      const result = await agendarLimpezasRecorrentes({
-        clientId: selectedClientId,
-        serviceType,
-        date: scheduledDate,
-        time: scheduledTime,
-        totalAmount: Number(totalAmount),
-        notes,
-        workerUserId: selectedWorkerUserId || null,
-        frequency,
-        occurrences: frequency === 'once' ? 1 : occurrences,
-      });
-
-      if (!result.success) {
-        setAssignmentFeedback({ message: result.error, error: true });
-        return;
+      if (frequency !== 'once') {
+        const result = await agendarLimpezasRecorrentes({
+          clientId: selectedClientId,
+          serviceType,
+          date: scheduledDate,
+          time: scheduledTime,
+          totalAmount: roundMoney(totalAmount),
+          notes,
+          workerUserId: selectedWorkerUserId || null,
+          frequency,
+          occurrences,
+        });
+        if (!result.success) {
+          setAssignmentFeedback({ message: result.error, error: true });
+          return;
+        }
+        setAssignmentFeedback({ message: `${result.data.count} limpezas agendadas com sucesso!`, error: false });
+      } else {
+        const scheduledDateTime = new Date(`${scheduledDate}T${scheduledTime}:00`).toISOString();
+        const workerIds = [selectedWorkerUserId, selectedSecondWorkerUserId].filter((id): id is string => Boolean(id));
+        let allowConflict = false;
+        let result = await saveServiceOrder({
+          orderId: null,
+          clientId: selectedClientId,
+          serviceType,
+          scheduledDate: scheduledDateTime,
+          startTime: scheduledTime,
+          endTime: scheduledEndTime,
+          durationMinutes,
+          totalAmount: roundMoney(totalAmount),
+          paymentStatus,
+          paymentMethod: paymentMethod || null,
+          status: retroactive ? 'completed' : 'pending',
+          notes,
+          workerIds,
+          retroactive,
+          allowConflict,
+        });
+        if (!result.success && result.error.includes('conflito')) {
+          allowConflict = window.confirm('Existe conflito de horário para esta equipa. Pretende continuar mesmo assim?');
+          if (!allowConflict) return;
+          result = await saveServiceOrder({
+            orderId: null, clientId: selectedClientId, serviceType,
+            scheduledDate: scheduledDateTime, startTime: scheduledTime, endTime: scheduledEndTime,
+            durationMinutes, totalAmount: roundMoney(totalAmount), paymentStatus,
+            paymentMethod: paymentMethod || null, status: retroactive ? 'completed' : 'pending',
+            notes, workerIds, retroactive, allowConflict: true,
+          });
+        }
+        if (!result.success) {
+          setAssignmentFeedback({ message: result.error, error: true });
+          return;
+        }
+        setAssignmentFeedback({
+          message: retroactive ? 'Trabalho concluído registado retroativamente com sucesso.' : 'Limpeza agendada com sucesso.',
+          error: false,
+        });
       }
-
-      const count = result.data.count;
-      setAssignmentFeedback({
-        message: `${count} ${count === 1 ? 'limpeza agendada' : 'limpezas agendadas'} com sucesso!${result.data.notificationWarning ? ` ${result.data.notificationWarning}` : ''}`,
-        error: false,
-      });
       setShowAddModal(false);
       setSelectedClientId('');
       setSelectedWorkerUserId('');
+      setSelectedSecondWorkerUserId('');
       setScheduledDate('');
       setNotes('');
       setFrequency('once');
       setOccurrences(6);
+      setRetroactive(false);
       await refreshOrders();
     } catch {
-      setAssignmentFeedback({ message: 'Ocorreu um erro ao agendar as limpezas. Tente novamente.', error: true });
+      setAssignmentFeedback({ message: 'Ocorreu um erro ao guardar a limpeza. Tente novamente.', error: true });
     } finally {
       setSubmitting(false);
     }
@@ -284,7 +364,9 @@ export default function AgendaPage() {
     if (!result.success) {
       alert(result.error);
     } else {
-      setOrders(prev => prev.map(o => o.id === id ? { ...o, status: newStatus } : o));
+      setOrders(prev => prev.map(o => o.id === id
+        ? { ...o, status: newStatus, payment_status: newStatus === 'cancelled' ? 'pending' : o.payment_status }
+        : o));
       setAssignmentFeedback(result.data.notificationWarning
         ? { message: result.data.notificationWarning, error: true }
         : null);
@@ -292,6 +374,11 @@ export default function AgendaPage() {
   }
 
   async function handlePaymentStatusChange(id: string, newPaymentStatus: string) {
+    const order = orders.find((item) => item.id === id);
+    if (order?.status === 'cancelled') {
+      alert('Limpezas canceladas não podem ficar marcadas como pagas.');
+      return;
+    }
     const { error } = await supabase
       .from('orders')
       .update({ payment_status: newPaymentStatus })
@@ -363,16 +450,27 @@ export default function AgendaPage() {
       return matchesSearch && matchesPayment && matchesWorker && matchesStatus;
     })
     .sort((a, b) => {
+      const isCancelled = (status: string) =>
+        ['cancelled', 'canceled', 'cancelado'].includes(status.trim().toLowerCase());
+      const aFinished = a.status === 'completed' && a.payment_status === 'paid';
+      const bFinished = b.status === 'completed' && b.payment_status === 'paid';
+      const aAtEnd = isCancelled(a.status) || aFinished;
+      const bAtEnd = isCancelled(b.status) || bFinished;
+
+      if (aAtEnd !== bAtEnd) return aAtEnd ? 1 : -1;
+
       const dateA = new Date(a.scheduled_date).getTime();
       const dateB = new Date(b.scheduled_date).getTime();
-      return sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
+      return aAtEnd
+        ? dateB - dateA
+        : (sortOrder === 'asc' ? dateA - dateB : dateB - dateA);
     });
 
   // Somatório financeiro dos serviços visíveis filtrados
-  const totalFilteredAmount = filteredOrders.reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
+  const totalFilteredAmount = sumCents(filteredOrders.map((o) => o.total_amount)) / 100;
 
   // Cálculo do Faturado no Mês Atual (Serviços pagos no mês selecionado)
-  const currentMonthFakturated = orders
+  const currentMonthFakturated = sumCents(orders
     .filter(o => {
       const orderDate = new Date(o.scheduled_date);
       return (
@@ -381,10 +479,10 @@ export default function AgendaPage() {
         orderDate.getFullYear() === currentDate.getFullYear()
       );
     })
-    .reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
+    .map((o) => o.total_amount)) / 100;
 
   // Cálculo da Previsão de Faturamento no Mês Atual (Todos os serviços agendados no mês selecionado, independentemente do pagamento)
-  const currentMonthForecast = orders
+  const currentMonthForecast = sumCents(orders
     .filter(o => {
       const orderDate = new Date(o.scheduled_date);
       return (
@@ -393,7 +491,7 @@ export default function AgendaPage() {
         orderDate.getFullYear() === currentDate.getFullYear()
       );
     })
-    .reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
+    .map((o) => o.total_amount)) / 100;
 
   // Função para exportar para CSV
   const exportToCSV = () => {
@@ -404,7 +502,7 @@ export default function AgendaPage() {
       `"${new Date(o.scheduled_date).toLocaleString('pt-PT')}"`,
       `"${o.status}"`,
       `"${o.payment_status === 'paid' ? 'Pago' : 'Pendente'}"`,
-      Number(o.total_amount).toFixed(2)
+      formatMoney(o.total_amount)
     ]);
 
     const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(';'), ...rows.map(e => e.join(';'))].join('\n');
@@ -460,6 +558,14 @@ export default function AgendaPage() {
               }`}
             >
               Tabela
+            </button>
+            <button
+              onClick={() => setViewMode('cliente')}
+              className={`flex-1 sm:flex-initial px-4 py-2.5 sm:py-2 rounded-lg text-xs font-bold transition cursor-pointer text-center ${
+                viewMode === 'cliente' ? 'bg-[#0B192C] text-white shadow' : 'text-slate-600 hover:text-[#0B192C]'
+              }`}
+            >
+              Por cliente
             </button>
             <button
               onClick={() => setViewMode('calendario')}
@@ -538,7 +644,7 @@ export default function AgendaPage() {
               onClick={() => setSortOrder(prev => prev === 'asc' ? 'desc' : 'asc')}
               className="px-3.5 py-2 border border-slate-200 rounded-xl bg-slate-50 text-xs font-bold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
             >
-              {sortOrder === 'asc' ? '📅 Mais Antigas ↑' : '📅 Mais Recentes ↓'}
+              {sortOrder === 'asc' ? '📅 Mais Próximas ↑' : '📅 Mais Recentes ↓'}
             </button>
           )}
 
@@ -547,6 +653,18 @@ export default function AgendaPage() {
             className="px-3.5 py-2 border border-emerald-200 bg-emerald-50 text-emerald-800 rounded-xl text-xs font-bold hover:bg-emerald-100 transition cursor-pointer flex items-center gap-1.5"
           >
             📥 Exportar CSV
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSearchTerm('');
+              setFilterPayment('all');
+              setFilterWorker('all');
+              setFilterStatus('all');
+            }}
+            className="px-3.5 py-2 border border-slate-200 bg-white text-slate-600 rounded-xl text-xs font-bold hover:bg-slate-100 transition cursor-pointer"
+          >
+            Limpar filtros
           </button>
         </div>
         </div>
@@ -598,13 +716,14 @@ export default function AgendaPage() {
                           {workersList.filter((worker) => worker.active || worker.user_id === (order.assigned_worker_id ?? order.worker_user_id)).map((worker) => <option key={worker.user_id} value={worker.user_id} disabled={!worker.active}>{worker.display_name}{worker.active ? '' : ' (inativo)'}</option>)}
                         </select>
                       </td>
-                      <td className="p-4 font-extrabold tabular-nums text-[#0B192C]">{Number(order.total_amount).toFixed(2)} €</td>
+                      <td className="p-4 font-extrabold tabular-nums text-[#0B192C]">{formatMoney(order.total_amount)} €</td>
                       
                       <td className="p-4">
                         <select
                           value={order.payment_status || 'pending'}
                           onChange={(e) => handlePaymentStatusChange(order.id, e.target.value)}
                           aria-label="Estado do pagamento"
+                          disabled={order.status === 'cancelled'}
                           className={`text-xs font-bold px-2.5 py-1.5 rounded-xl border outline-none cursor-pointer ${
                             order.payment_status === 'paid' ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50 border-amber-300 text-amber-800'
                           }`}
@@ -660,12 +779,12 @@ export default function AgendaPage() {
                   <h2 className="mt-1 break-words text-sm font-bold text-[#0B192C]">{order.service_type}</h2>
                   {order.status === 'cancelled' && order.late_cancellation_fee_applied && <span className="mt-1 inline-flex rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-black text-rose-700">Taxa de cancelamento tardio</span>}
                 </div>
-                <span className="shrink-0 rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-bold tabular-nums text-cyan-800">{Number(order.total_amount).toFixed(2)} €</span>
+                <span className="shrink-0 rounded-full bg-cyan-50 px-2.5 py-1 text-xs font-bold tabular-nums text-cyan-800">{formatMoney(order.total_amount)} €</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Pagamento</label>
-                  <select value={order.payment_status || 'pending'} onChange={(e) => handlePaymentStatusChange(order.id, e.target.value)} aria-label="Estado do pagamento" className="w-full rounded-xl border border-slate-200 bg-white p-2 text-xs font-semibold">
+                  <select value={order.payment_status || 'pending'} onChange={(e) => handlePaymentStatusChange(order.id, e.target.value)} aria-label="Estado do pagamento" disabled={order.status === 'cancelled'} className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2 text-xs font-semibold disabled:cursor-not-allowed disabled:text-slate-400">
                     <option value="pending">⏳ Falta Pagar</option>
                     <option value="paid">✅ Pago</option>
                   </select>
@@ -695,7 +814,61 @@ export default function AgendaPage() {
         </>
       )}
 
-      {/* VISÃO 2: CALENDÁRIO */}
+      {/* VISÃO 2: AGRUPADA POR CLIENTE */}
+      {viewMode === 'cliente' && (
+        <div className="space-y-3">
+          {loading ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">A carregar marcações...</div>
+          ) : (
+            [...new Map(filteredOrders.map((order) => [order.client_id, order])).keys()].map((clientId) => {
+              const clientOrders = filteredOrders
+                .filter((order) => order.client_id === clientId)
+                .sort((a, b) => new Date(a.scheduled_date).getTime() - new Date(b.scheduled_date).getTime());
+              const clientName = clientOrders[0]?.clients?.name || 'Cliente não associado';
+              const total = clientOrders.reduce((sum, order) => sum + (Number(order.total_amount) || 0), 0);
+              return (
+                <details key={clientId} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4">
+                    <div className="flex items-center gap-3">
+                      <span className="grid h-10 w-10 place-items-center rounded-full bg-[#061121] text-xs font-black text-cyan-300">{getInitials(clientName)}</span>
+                      <div>
+                        <p className="text-sm font-black text-[#0B192C]">{clientName}</p>
+                        <p className="text-xs font-semibold text-slate-500">{clientOrders.length} {clientOrders.length === 1 ? 'limpeza' : 'limpezas'} · {total.toFixed(2)} €</p>
+                      </div>
+                    </div>
+                    <span className="text-lg text-slate-400">⌄</span>
+                  </summary>
+                  <div className="divide-y divide-slate-100 border-t border-slate-100">
+                    {clientOrders.map((order) => (
+                      <button
+                        key={order.id}
+                        type="button"
+                        onClick={() => setSelectedBooking(order)}
+                        className="flex w-full items-center justify-between gap-4 px-5 py-3 text-left transition hover:bg-cyan-50/40"
+                      >
+                        <div>
+                          <p className="text-sm font-bold text-[#0B192C]">{order.service_type}</p>
+                          <p className="mt-1 text-xs tabular-nums text-slate-500">
+                            {new Date(order.scheduled_date).toLocaleDateString('pt-PT')} · {order.arrival_window_start?.slice(0, 5) || new Date(order.scheduled_date).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-black text-[#0B192C]">{formatMoney(order.total_amount)} €</p>
+                          <p className="mt-1 text-[10px] font-bold text-slate-500">
+                            {order.assigned_workers?.length ? order.assigned_workers.map((worker) => worker.display_name).join(' + ') : 'Sem equipa'}
+                          </p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </details>
+              );
+            })
+          )}
+        </div>
+      )}
+
+      {/* VISÃO 3: CALENDÁRIO */}
       {viewMode === 'calendario' && (
         <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b pb-4">
@@ -800,7 +973,7 @@ export default function AgendaPage() {
                     <div className="flex-1 flex gap-2 flex-wrap">
                       {hourOrders.map(o => (
                         <div key={o.id} onClick={(e) => { e.stopPropagation(); setSelectedBooking(o); }} className="bg-sky-50 border border-sky-200 px-3 py-1.5 rounded-xl text-xs font-bold text-sky-900 shadow-xs cursor-pointer">
-                          {o.clients?.name} — {o.service_type} ({Number(o.total_amount).toFixed(2)}€)
+                          {o.clients?.name} — {o.service_type} ({formatMoney(o.total_amount)}€)
                         </div>
                       ))}
                       {hourOrders.length === 0 && <span className="text-xs text-slate-400 italic">Clique para agendar</span>}
@@ -875,12 +1048,22 @@ export default function AgendaPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Hora *</label>
+                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Hora de início *</label>
                   <input
                     type="time"
                     required
                     value={scheduledTime}
                     onChange={(e) => setScheduledTime(e.target.value)}
+                    className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm bg-slate-50 outline-none focus:ring-2 focus:ring-[#00D4FF]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Hora de término *</label>
+                  <input
+                    type="time"
+                    required
+                    value={scheduledEndTime}
+                    onChange={(e) => setScheduledEndTime(e.target.value)}
                     className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm bg-slate-50 outline-none focus:ring-2 focus:ring-[#00D4FF]"
                   />
                 </div>
@@ -926,6 +1109,17 @@ export default function AgendaPage() {
                     <option key={w.user_id} value={w.user_id}>{w.display_name}</option>
                   ))}
                 </select>
+                <label className="mt-3 block text-xs font-bold uppercase text-slate-700 mb-1">Segundo funcionário (opcional)</label>
+                <select
+                  value={selectedSecondWorkerUserId}
+                  onChange={(e) => setSelectedSecondWorkerUserId(e.target.value)}
+                  className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm bg-slate-50 outline-none focus:ring-2 focus:ring-[#00D4FF]"
+                >
+                  <option value="">-- Sem segundo funcionário --</option>
+                  {workersList.filter((worker) => worker.active && worker.user_id !== selectedWorkerUserId).map(w => (
+                    <option key={w.user_id} value={w.user_id}>{w.display_name}</option>
+                  ))}
+                </select>
               </div>
 
               <div>
@@ -939,6 +1133,46 @@ export default function AgendaPage() {
                   className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm bg-slate-50 outline-none focus:ring-2 focus:ring-[#00D4FF]"
                 />
               </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Estado do pagamento</label>
+                  <select
+                    value={paymentStatus}
+                    onChange={(e) => setPaymentStatus(e.target.value as 'pending' | 'paid')}
+                    className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm bg-slate-50 outline-none focus:ring-2 focus:ring-[#00D4FF]"
+                  >
+                    <option value="pending">Por pagar</option>
+                    <option value="paid">Pago</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Forma de pagamento</label>
+                  <select
+                    value={paymentMethod}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    className="w-full px-4 py-3 border border-slate-300 rounded-xl text-sm bg-slate-50 outline-none focus:ring-2 focus:ring-[#00D4FF]"
+                  >
+                    <option value="">Não especificada</option>
+                    <option value="Dinheiro">Dinheiro</option>
+                    <option value="MB Way">MB Way</option>
+                    <option value="Cartao">Cartão</option>
+                    <option value="Transferencia">Transferência</option>
+                    <option value="Multibanco">Multibanco</option>
+                    <option value="Outro">Outro</option>
+                  </select>
+                </div>
+              </div>
+
+              <label className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-bold text-slate-700">
+                <input
+                  type="checkbox"
+                  checked={retroactive}
+                  onChange={(e) => setRetroactive(e.target.checked)}
+                  className="h-4 w-4 accent-[#0B192C]"
+                />
+                Registar trabalho já concluído (retroativo)
+              </label>
 
               <div>
                 <label className="block text-xs font-bold uppercase text-slate-700 mb-1">Observações</label>
