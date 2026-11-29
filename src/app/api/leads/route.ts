@@ -151,7 +151,7 @@ export async function POST(request: NextRequest) {
   const parsed = leadSchema.safeParse(json);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? "Verifique os dados indicados." },
+      { error: "Não foi possível processar o pedido." },
       { status: 400 },
     );
   }
@@ -165,7 +165,7 @@ export async function POST(request: NextRequest) {
   }
   if (!isValidPtPhone(payload.phone)) {
     return NextResponse.json(
-      { error: "Indique um telemóvel português válido com 9 dígitos." },
+      { error: "Não foi possível processar o pedido." },
       { status: 400 },
     );
   }
@@ -179,7 +179,7 @@ export async function POST(request: NextRequest) {
     const duplicate = await findDuplicate(supabase, normalizedPhone);
 
     if (duplicate) {
-      await supabase
+      const { error: clientUpdateError } = await supabase
         .from("clients")
         .update({
           name: payload.name,
@@ -189,8 +189,9 @@ export async function POST(request: NextRequest) {
           locality: payload.localidade,
         })
         .eq("id", duplicate.client.id);
+      if (clientUpdateError) throw clientUpdateError;
 
-      await supabase
+      const { error: orderUpdateError } = await supabase
         .from("orders")
         .update({
           notes,
@@ -199,6 +200,7 @@ export async function POST(request: NextRequest) {
           service_type: payload.plano,
         })
         .eq("id", duplicate.order.id);
+      if (orderUpdateError) throw orderUpdateError;
 
       return NextResponse.json(
         { success: true, duplicate: true },
@@ -243,7 +245,11 @@ export async function POST(request: NextRequest) {
       .insert(structuredOrder);
     orderError = structuredInsert.error;
 
-    if (orderError) {
+    const missingLeadColumn = orderError
+      && typeof orderError === "object"
+      && "code" in orderError
+      && ["42703", "PGRST204"].includes(String(orderError.code));
+    if (missingLeadColumn) {
       const fallbackInsert = await supabase
         .from("orders")
         .insert({
@@ -258,7 +264,13 @@ export async function POST(request: NextRequest) {
     }
 
     if (orderError) {
-      await supabase.from("clients").delete().eq("id", client.id);
+      const { error: rollbackError } = await supabase
+        .from("clients")
+        .delete()
+        .eq("id", client.id);
+      if (rollbackError) {
+        console.error("Erro ao reverter cliente após falha do pedido:", rollbackError);
+      }
       throw orderError;
     }
 
