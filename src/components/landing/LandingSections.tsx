@@ -310,7 +310,7 @@ export function Footer() {
           <div className="mt-3 flex flex-col gap-2 text-xs">
             <Link href="/privacidade" className="hover:text-cyan-300">Privacidade</Link>
             <Link href="/termos" className="hover:text-cyan-300">Termos</Link>
-            <a href="#livro-reclamacoes" className="hover:text-cyan-300">Livro de Reclamações Eletrónico</a>
+            <a href="https://{{PREENCHER: URL do Livro de Reclamações Eletrónico}}" className="hover:text-cyan-300">Livro de Reclamações Eletrónico</a>
             <p>{"{{PREENCHER: entidade RAL}}"}</p>
           </div>
         </div>
