@@ -5,13 +5,6 @@ import { createClient as createSessionClient } from '@/lib/supabase-server'
 
 export const runtime = 'nodejs'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
-if (!supabaseUrl || !serviceKey) throw new Error('Supabase server configuration is missing')
-const supabaseAdmin = createClient(supabaseUrl, serviceKey, {
-  auth: { autoRefreshToken: false, persistSession: false },
-})
-
 const BASE: Record<string, Record<string, number>> = {
   residencial_regular: { t1: 45, t2: 65, t3: 85, t4_plus: 120, comercial: 65 },
   profunda: { t1: 80, t2: 110, t3: 145, t4_plus: 190, comercial: 110 },
@@ -26,8 +19,15 @@ const EXTRAS: Record<string, number> = {
 const FREQUENCY: Record<string, number> = { pontual: 1, semanal: 0.9, quinzenal: 0.95, mensal: 1 }
 const json = (body: object, status = 200) => NextResponse.json(body, { status })
 
-export async function POST(request: Request) {
+async function createQuote(request: Request) {
   try {
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+    if (!supabaseUrl || !serviceKey) throw new Error('Supabase server configuration is missing')
+    const supabaseAdmin = createClient(supabaseUrl, serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    })
+
     if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) return json({ error: 'Formato do pedido inválido.' }, 415)
     const rawBody = await request.text()
     if (rawBody.length > 10_000) return json({ error: 'Pedido demasiado grande.' }, 413)
@@ -94,4 +94,10 @@ export async function POST(request: Request) {
   } catch {
     return json({ error: 'Não foi possível processar o orçamento.' }, 500)
   }
+}
+
+void createQuote;
+
+export async function POST() {
+  return json({ error: 'unavailable' }, 410)
 }
