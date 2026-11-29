@@ -4,7 +4,14 @@ import { fileURLToPath } from "node:url";
 
 const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const sourceDirectory = path.resolve(scriptDirectory, "../src");
+const appDirectory = path.join(sourceDirectory, "app");
 const matches = [];
+const publicContentPatterns = [
+  ["Antes da publicação", /antes da publicação/i],
+  ["TODO", /\bTODO\b/],
+  ["FIXME", /\bFIXME\b/],
+  ["lorem", /\blorem\b/i],
+];
 
 async function scanDirectory(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -23,7 +30,22 @@ async function scanDirectory(directory) {
         matches.push({
           file: path.relative(path.dirname(sourceDirectory), absolutePath),
           line: index + 1,
+          reason: "{{PREENCHER",
         });
+        return;
+      }
+
+      const isPublicAppFile = absolutePath.startsWith(`${appDirectory}${path.sep}`) &&
+        !path.relative(appDirectory, absolutePath).startsWith(`api${path.sep}`);
+      if (isPublicAppFile) {
+        const patternMatch = publicContentPatterns.find(([, pattern]) => pattern.test(line));
+        if (patternMatch) {
+          matches.push({
+            file: path.relative(path.dirname(sourceDirectory), absolutePath),
+            line: index + 1,
+            reason: patternMatch[0],
+          });
+        }
       }
     });
   }
@@ -32,13 +54,13 @@ async function scanDirectory(directory) {
 await scanDirectory(sourceDirectory);
 
 if (matches.length === 0) {
-  console.log("Verificação de placeholders concluída: nenhum placeholder encontrado em src/.");
+  console.log("Verificação concluída: nenhum placeholder ou marcador editorial encontrado em src/.");
   process.exit(0);
 }
 
 console.warn(
-  `Encontrados ${matches.length} placeholder(s) em src/:\n${matches
-    .map(({ file, line }) => `  ${file}:${line}`)
+  `Encontrados ${matches.length} marcador(es) por rever:\n${matches
+    .map(({ file, line, reason }) => `  ${file}:${line} (${reason})`)
     .join("\n")}`,
 );
 

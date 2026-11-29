@@ -37,7 +37,7 @@ export default function PrivacyPage() {
           <li><strong>Cumprir obrigações contabilísticas, fiscais ou legais e responder a reclamações:</strong> cumprimento de obrigações legais e, quando aplicável, defesa de direitos.</li>
           <li><strong>Enviar comunicações promocionais ou usar a data de nascimento para vantagens:</strong> apenas quando exista fundamento legal adequado e, se necessário, consentimento separado. Pode retirar o consentimento a qualquer momento.</li>
         </ul>
-        <p>O assistente de serviços no website recolhe os dados que introduz para preparar uma recomendação/pedido de orçamento e permitir o respetivo acompanhamento pela equipa. Uma estimativa apresentada não constitui, por si só, confirmação de uma marcação.</p>
+        <p>O assistente de serviços no website recolhe os dados que introduz para preparar uma recomendação/pedido de orçamento e permitir o respetivo acompanhamento pela R&amp;R Services. Uma estimativa apresentada não constitui, por si só, confirmação de uma marcação.</p>
       </section>
 
       <section>
