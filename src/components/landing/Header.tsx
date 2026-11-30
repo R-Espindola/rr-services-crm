@@ -4,50 +4,65 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 
+const navigation = [
+  ["Como funciona", "#como-funciona"],
+  ["Planos", "#planos"],
+  ["Extras", "#extras"],
+  ["Loja", "#loja"],
+  ["FAQ", "#faq"],
+] as const;
+
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!mobileMenuOpen) return;
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") setMobileMenuOpen(false);
     };
     document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", handleKeyDown);
-    };
+    return () => document.removeEventListener("keydown", handleKeyDown);
   }, [mobileMenuOpen]);
 
+  function closeMenu() {
+    setMobileMenuOpen(false);
+  }
+
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#061326]/95 text-white backdrop-blur-md">
-      <div className="relative mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="flex items-center gap-2">
-          <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#00D4FF] text-base font-black text-[#0B192C]">
+    <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white/90 text-[#0B192C] shadow-sm backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:h-[72px] lg:px-8">
+        <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label="R&R Services, página inicial">
+          <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#0B192C] text-xs font-black text-white">
             R&amp;R
           </span>
-          <span className="text-lg font-semibold tracking-tight text-slate-100">Services</span>
+          <span className="text-sm font-extrabold tracking-tight sm:text-base">R&amp;R Services</span>
         </Link>
 
-        <nav className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-7 text-[13px] font-medium text-slate-300 lg:flex" aria-label="Navegação principal">
-          <a href="#planos" className="transition hover:text-[#00D4FF]">Planos</a>
-          <a href="#como-funciona" className="transition hover:text-[#00D4FF]">Como funciona</a>
-          <a href="#faq" className="transition hover:text-[#00D4FF]">FAQ</a>
-          <Link href="/login?next=%2Fcliente&force=1" className="transition hover:text-[#00D4FF]">Portal do Cliente</Link>
+        <nav className="hidden items-center gap-5 text-xs font-semibold text-slate-700 lg:flex xl:gap-7" aria-label="Navegação principal">
+          {navigation.map(([label, href]) => (
+            <a key={href} href={href} className="transition hover:text-sky-800 focus-visible:rounded-sm">
+              {label}
+            </a>
+          ))}
         </nav>
 
-        <a href="#orcamento" className="hidden min-h-11 items-center justify-center rounded-xl bg-[#00D4FF] px-4 text-xs font-black text-[#061121] shadow-lg shadow-cyan-500/20 transition hover:-translate-y-0.5 hover:bg-cyan-300 lg:inline-flex">
-          Pedir proposta
-        </a>
+        <div className="hidden items-center gap-3 lg:flex">
+          <Link href="/login" className="min-h-11 inline-flex items-center px-2 text-xs font-bold text-[#0B192C] transition hover:text-sky-800">
+            Área de Cliente
+          </Link>
+          <Link
+            href="/cliente"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-[#00D4FF] px-4 text-xs font-extrabold text-[#0B192C] shadow-sm transition hover:-translate-y-0.5 hover:bg-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B192C]"
+          >
+            Marcar agora
+          </Link>
+        </div>
 
         <button
           type="button"
           onClick={() => setMobileMenuOpen((open) => !open)}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 text-slate-200 transition hover:border-cyan-300 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#00D4FF] lg:hidden"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-[#0B192C] transition hover:border-cyan-500 hover:bg-cyan-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B192C] lg:hidden"
           aria-label={mobileMenuOpen ? "Fechar menu" : "Abrir menu"}
           aria-controls="landing-mobile-menu"
           aria-expanded={mobileMenuOpen}
@@ -57,23 +72,36 @@ export function Header() {
       </div>
 
       {mobileMenuOpen && (
-        <nav id="landing-mobile-menu" className="border-t border-white/10 bg-[#0B192C] px-4 py-5 lg:hidden" aria-label="Navegação móvel">
-          <div className="mx-auto flex max-w-7xl flex-col gap-2">
-            {[
-              ["Planos", "#planos"],
-              ["Como funciona", "#como-funciona"],
-              ["FAQ", "#faq"],
-            ].map(([label, href]) => (
-              <a key={href} href={href} onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/5 hover:text-white">
+        <nav
+          id="landing-mobile-menu"
+          className="border-t border-slate-200 bg-white px-4 py-4 shadow-lg lg:hidden"
+          aria-label="Navegação móvel"
+        >
+          <div className="mx-auto flex max-w-7xl flex-col gap-1">
+            {navigation.map(([label, href]) => (
+              <a
+                key={href}
+                href={href}
+                onClick={closeMenu}
+                className="rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-50 hover:text-[#0B192C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B192C]"
+              >
                 {label}
               </a>
             ))}
-            <Link href="/login?next=%2Fcliente&force=1" onClick={() => setMobileMenuOpen(false)} className="rounded-xl px-4 py-3 text-sm font-semibold text-slate-200 transition hover:bg-white/5 hover:text-white">
-              Portal do Cliente
+            <Link
+              href="/login"
+              onClick={closeMenu}
+              className="rounded-xl px-3 py-3 text-sm font-semibold text-slate-700 transition hover:bg-cyan-50 hover:text-[#0B192C]"
+            >
+              Área de Cliente
             </Link>
-            <a href="#orcamento" onClick={() => setMobileMenuOpen(false)} className="mt-2 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#00D4FF] px-4 text-sm font-black text-[#061121]">
-              Pedir proposta
-            </a>
+            <Link
+              href="/cliente"
+              onClick={closeMenu}
+              className="mt-2 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#00D4FF] px-4 text-sm font-extrabold text-[#0B192C] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B192C]"
+            >
+              Marcar agora
+            </Link>
           </div>
         </nav>
       )}

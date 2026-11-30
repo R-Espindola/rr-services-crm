@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -29,7 +29,6 @@ export function LeadForm() {
   const {
     register,
     handleSubmit,
-    setValue,
     reset,
     formState: { errors, isSubmitting },
   } = useForm<LeadValues>({
@@ -47,18 +46,6 @@ export function LeadForm() {
       website: "",
     },
   });
-
-  useEffect(() => {
-    const handlePlanSelection = (event: Event) => {
-      const customEvent = event as CustomEvent<string>;
-      if (!["Essencial", "Completo", "Executive", "Serviço pontual"].includes(customEvent.detail)) return;
-      setValue("plano", customEvent.detail as LeadValues["plano"], { shouldValidate: true });
-      document.getElementById("orcamento")?.scrollIntoView({ behavior: "smooth", block: "start" });
-    };
-
-    window.addEventListener("rr-landing-plan", handlePlanSelection);
-    return () => window.removeEventListener("rr-landing-plan", handlePlanSelection);
-  }, [setValue]);
 
   async function onSubmit(values: LeadValues) {
     setServerError("");
@@ -80,7 +67,7 @@ export function LeadForm() {
       setSuccessMessage(
         result.duplicate
           ? "Já recebemos um pedido recente com estes dados. A nossa resposta manter-se-á atualizada."
-          : "Pedido recebido. Entraremos em contacto no próprio dia útil.",
+          : "Pedido recebido. A R&R Services analisará os detalhes e entrará em contacto para confirmar uma proposta.",
       );
       reset();
     } catch {
@@ -128,7 +115,7 @@ export function LeadForm() {
         <div>
           <label htmlFor="lead-plano" className="text-xs font-bold text-slate-700">Plano *</label>
           <select id="lead-plano" className={fieldClass} {...register("plano")}>
-            {["Essencial", "Completo", "Executive", "Serviço pontual"].map((item) => <option key={item}>{item}</option>)}
+            {["Essencial", "Completo", "Serviço pontual"].map((item) => <option key={item}>{item}</option>)}
           </select>
         </div>
       </div>

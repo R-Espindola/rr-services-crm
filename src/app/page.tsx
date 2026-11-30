@@ -2,28 +2,37 @@ import type { Metadata } from "next";
 import { Header } from "@/components/landing/Header";
 import { WhatsAppButton } from "@/components/landing/WhatsAppButton";
 import {
-  Autonomy,
   Extras,
   Faq,
+  FinalCta,
   Footer,
   Hero,
-  HomeOffice,
   HowItWorks,
-  OneOffServices,
   Plans,
-  Testimonials,
+  QuoteRequest,
+  ServiceArea,
+  Store,
   TrustBar,
 } from "@/components/landing/LandingSections";
-import { LANDING_FAQS } from "@/lib/landing-data";
+import { LANDING_EXTRAS, LANDING_FAQS, LANDING_PLANS, SERVICE_AREAS } from "@/lib/landing-data";
+
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL ??
+  "https://rr-services-crm-p8mj.vercel.app";
 
 export const metadata: Metadata = {
-  title: "R&R Services | Limpeza Premium por Subscrição em Setúbal e Lisboa",
+  metadataBase: new URL(siteUrl),
+  alternates: {
+    canonical: siteUrl,
+  },
+  title: "Limpezas residenciais na Margem Sul | R&R Services",
   description:
-    "Limpeza premium por subscrição com atendimento pessoal e discrição na Margem Sul e em Lisboa.",
+    "Limpezas residenciais recorrentes e pontuais, realizadas por uma equipa de 2 pessoas no Barreiro, Setúbal e Margem Sul.",
   openGraph: {
-    title: "R&R Services | Limpeza Premium por Subscrição",
+    url: siteUrl,
+    title: "Limpezas residenciais na Margem Sul | R&R Services",
     description:
-      "Limpeza premium por subscrição com atendimento pessoal e discrição em Setúbal, Lisboa e Margem Sul.",
+      "Planos de manutenção, serviços extra e gestão online no Portal do Cliente.",
     type: "website",
     locale: "pt_PT",
   },
@@ -31,44 +40,61 @@ export const metadata: Metadata = {
 
 const structuredData = {
   "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": ["LocalBusiness", "HouseCleaningService"],
-      "@id": "https://{{PREENCHER: domínio}}/#business",
-      name: "R&R Services",
-      description:
-        "Limpeza residencial premium por subscrição e serviços pontuais.",
-      telephone: "{{PREENCHER: telefone com 351}}",
-      address: {
-        "@type": "PostalAddress",
-        streetAddress: "{{PREENCHER: morada}}",
-        addressLocality: "Setúbal",
-        addressRegion: "Setúbal",
-        addressCountry: "PT",
-      },
-      areaServed: [
-        { "@type": "City", name: "Moita" },
-        { "@type": "City", name: "Montijo" },
-        { "@type": "City", name: "Alcochete" },
-        { "@type": "City", name: "Barreiro" },
-        { "@type": "City", name: "Seixal" },
-        { "@type": "City", name: "Setúbal" },
-        { "@type": "City", name: "Lisboa" },
-      ],
-    },
-    {
-      "@type": "FAQPage",
-      "@id": "https://{{PREENCHER: domínio}}/#faq",
-      mainEntity: LANDING_FAQS.map((faq) => ({
-        "@type": "Question",
-        name: faq.question,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: faq.answer,
+  "@type": ["LocalBusiness", "HouseCleaningService"],
+  url: siteUrl,
+  name: "R&R Services",
+  description:
+    "Limpezas residenciais recorrentes e pontuais no Barreiro, Setúbal e Margem Sul.",
+  telephone: "+351969177571",
+  email: "rrservices.pt@gmail.com",
+  contactPoint: {
+    "@type": "ContactPoint",
+    telephone: "+351969177571",
+    email: "rrservices.pt@gmail.com",
+    contactType: "customer service",
+    availableLanguage: "Portuguese",
+  },
+  areaServed: SERVICE_AREAS.map((name) => ({
+    "@type": "City",
+    name,
+  })),
+  hasOfferCatalog: {
+    "@type": "OfferCatalog",
+    name: "Serviços de limpeza residencial",
+    itemListElement: [
+      ...LANDING_PLANS.map((plan) => ({
+        "@type": "Offer",
+        price: plan.price,
+        priceCurrency: "EUR",
+        itemOffered: {
+          "@type": "Service",
+          name: `Plano ${plan.name} — ${plan.hours} horas`,
+          description: "Limpeza de manutenção por uma equipa de 2 pessoas.",
         },
       })),
+      ...LANDING_EXTRAS.map((extra) => ({
+        "@type": "Offer",
+        itemOffered: {
+          "@type": "Service",
+          name: extra.title,
+          description: extra.description,
+        },
+      })),
+    ],
+  },
+};
+
+const faqStructuredData = {
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  mainEntity: LANDING_FAQS.map((faq) => ({
+    "@type": "Question",
+    name: faq.question,
+    acceptedAnswer: {
+      "@type": "Answer",
+      text: faq.answer,
     },
-  ],
+  })),
 };
 
 export default function Home() {
@@ -76,20 +102,20 @@ export default function Home() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify([structuredData, faqStructuredData]) }}
       />
       <Header />
       <main>
         <Hero />
         <TrustBar />
-        <Plans />
-        <OneOffServices />
-        <Extras />
-        <Autonomy />
-        <HomeOffice />
         <HowItWorks />
-        <Testimonials />
+        <Plans />
+        <Extras />
+        <Store />
+        <ServiceArea />
+        <QuoteRequest />
         <Faq />
+        <FinalCta />
       </main>
       <Footer />
       <WhatsAppButton />

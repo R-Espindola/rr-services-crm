@@ -1,73 +1,120 @@
 import Link from "next/link";
 import {
-  CheckCircle2,
-  ClipboardCheck,
-  FileText,
-  KeyRound,
-  LockKeyhole,
+  ArrowRight,
+  Bath,
+  Bed,
+  Boxes,
+  Check,
+  ChefHat,
+  Clock3,
+  Flame,
+  HardHat,
+  Heart,
+  House,
+  MapPin,
+  Package,
+  PanelsTopLeft,
   ShieldCheck,
+  Shirt,
+  ShoppingBag,
+  Snowflake,
   Sparkles,
-  Users2,
+  Sun,
+  Truck,
+  UsersRound,
+  type LucideIcon,
 } from "lucide-react";
 import {
   HOW_IT_WORKS,
   LANDING_EXTRAS,
   LANDING_FAQS,
-  LANDING_PLAN_NOTE,
   LANDING_PLANS,
-  ONE_OFF_SERVICES,
-  TESTIMONIALS,
-  TRUST_FLAGS,
+  SERVICE_AREAS,
+  STORE_CATEGORIES,
 } from "@/lib/landing-data";
+import { CleaningEstimator } from "./CleaningEstimator";
 import { LeadForm } from "./LeadForm";
 import { PlanSelectionButton } from "./PlanSelectionButton";
 
+const extraIcons: Record<(typeof LANDING_EXTRAS)[number]["icon"], LucideIcon> = {
+  oven: Flame,
+  fridge: Snowflake,
+  linen: Bed,
+  windows: PanelsTopLeft,
+  iron: Shirt,
+  balcony: Sun,
+  storage: Boxes,
+  deep: Sparkles,
+  "post-build": HardHat,
+  moving: Truck,
+};
+
+const storeIcons: Record<(typeof STORE_CATEGORIES)[number]["icon"], LucideIcon> = {
+  sparkles: Sparkles,
+  cooking: ChefHat,
+  bath: Bath,
+  boxes: Boxes,
+  package: Package,
+  heart: Heart,
+};
+
+const formatPrice = (amount: number) =>
+  new Intl.NumberFormat("pt-PT", {
+    style: "currency",
+    currency: "EUR",
+    maximumFractionDigits: 0,
+  }).format(amount);
+
+const sectionHeading = "text-3xl font-black tracking-tight text-[#0B192C] sm:text-4xl";
+const sectionEyebrow = "text-xs font-extrabold uppercase tracking-[0.15em] text-sky-800";
+
 export function Hero() {
   return (
-    <section className="relative isolate overflow-hidden border-b border-white/[0.06] bg-[linear-gradient(125deg,#071321_0%,#0a1b30_55%,#0b2136_100%)] py-14 text-white md:py-20 lg:py-24">
-      <div className="pointer-events-none absolute -right-32 -top-44 h-[32rem] w-[32rem] rounded-full bg-cyan-400/[0.07] blur-3xl" />
-      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
-        <div className="max-w-3xl space-y-6 lg:col-span-7">
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-white/10 bg-white/[0.035] px-3.5 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-200 sm:text-[11px]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#00D4FF]" />
-            Limpeza premium por subscrição · Setúbal, Lisboa e Margem Sul
-          </div>
-          <h1 className="max-w-xl text-[2.5rem] font-bold leading-[1.06] tracking-[-0.045em] sm:text-[2.9rem] md:text-5xl lg:text-[3.65rem]">
-            A sua casa impecável, mesmo quando não está lá.
-          </h1>
-          <p className="max-w-xl text-[15px] leading-7 text-slate-300/90 md:text-base">
-            Atendimento pessoal, contrato claro, total discrição e horários que acompanham os seus voos e reuniões.
+    <section className="relative overflow-hidden bg-[#F5F7FA]">
+      <div className="pointer-events-none absolute -right-36 -top-32 h-[28rem] w-[28rem] rounded-full bg-cyan-100/70 blur-3xl" />
+      <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 py-10 sm:px-6 sm:py-14 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14 lg:px-8 lg:py-16">
+        <div className="max-w-2xl">
+          <p className="inline-flex items-center gap-2 rounded-full border border-cyan-200 bg-white px-3.5 py-2 text-xs font-bold text-[#0B192C] shadow-sm">
+            <UsersRound className="h-4 w-4 text-sky-800" aria-hidden="true" />
+            Equipa de 2 pessoas · Barreiro, Setúbal e Margem Sul
           </p>
-          <div className="space-y-2.5 pt-1 text-xs font-medium text-slate-300/90">
-            {[
-              "Sempre os mesmos dois profissionais",
-              "Confirmação por mensagem após cada visita",
-              "Reagendamento flexível {{PREENCHER: condições da Visita Flex}}",
-            ].map((benefit) => (
-              <p key={benefit} className="flex items-center gap-2.5">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00D4FF]" />
-                {benefit}
-              </p>
-            ))}
-          </div>
-          <p className="text-sm font-semibold text-slate-300">Resposta no próprio dia útil.</p>
-          <div className="flex flex-wrap gap-3 pt-1">
-            <a href="#orcamento" className="inline-flex min-h-12 items-center justify-center rounded-xl bg-[#00D4FF] px-5 py-3 text-sm font-black text-[#061121] shadow-lg shadow-cyan-500/15 transition hover:-translate-y-0.5 hover:bg-cyan-300">
-              Pedir proposta
-            </a>
-            <a href="#planos" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-bold text-white transition hover:border-cyan-300 hover:bg-white/10">
+          <h1 className="mt-6 max-w-xl text-4xl font-black leading-[1.05] tracking-[-0.045em] text-[#0B192C] sm:text-5xl lg:text-[3.6rem]">
+            A sua casa impecável, com uma equipa de confiança.
+          </h1>
+          <p className="mt-5 max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
+            Limpezas residenciais recorrentes e pontuais, com equipa de 2 pessoas, produtos incluídos e Portal do Cliente para gerir tudo online.
+          </p>
+
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Link
+              href="/cliente"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#00D4FF] px-5 py-3 text-sm font-extrabold text-[#0B192C] shadow-sm transition hover:-translate-y-0.5 hover:bg-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B192C]"
+            >
+              Marcar agora <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+            <a
+              href="#planos"
+              className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-[#0B192C] transition hover:border-cyan-500 hover:bg-cyan-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B192C]"
+            >
               Ver planos
             </a>
           </div>
+
+          <ul className="mt-7 grid gap-3 text-sm font-semibold text-slate-700 sm:grid-cols-2">
+            {[
+              "Sem fidelização obrigatória",
+              "Produtos e equipamento incluídos",
+              "Confirmação e gestão online",
+            ].map((item) => (
+              <li key={item} className="flex items-center gap-2.5">
+                <Check className="h-4 w-4 shrink-0 text-sky-800" aria-hidden="true" />
+                {item}
+              </li>
+            ))}
+          </ul>
         </div>
 
-        <div id="orcamento" className="scroll-mt-28 rounded-[1.6rem] border border-white/80 bg-white p-6 text-[#0B192C] shadow-[0_22px_60px_-30px_rgba(0,0,0,0.5)] sm:p-7 lg:col-span-5">
-          <div className="mb-5">
-            <p className="text-[11px] font-black uppercase tracking-[0.14em] text-sky-700">Pedido de proposta</p>
-            <h2 className="mt-2 text-2xl font-black">Conte-nos o que precisa</h2>
-          </div>
-          <LeadForm />
-        </div>
+        <CleaningEstimator />
       </div>
     </section>
   );
@@ -75,32 +122,61 @@ export function Hero() {
 
 export function TrustBar() {
   const items = [
-    { icon: Users2, title: "Sempre os mesmos dois profissionais", text: "Sem desconhecidos em sua casa." },
-    { icon: LockKeyhole, title: "Compromisso de confidencialidade por escrito", text: "Assinamos consigo um compromisso de discrição." },
-    { icon: KeyRound, title: "Chaves e alarme com registo e guarda segura", text: "Procedimento definido e registado." },
-    { icon: ClipboardCheck, title: "Confirmação e checklist após cada visita", text: "Fica sempre a saber o que foi feito." },
-    { icon: FileText, title: "Orçamento claro e faturação com NIF", text: "{{PREENCHER: confirmar atividade aberta e emissão de fatura/recibo}}" },
+    {
+      icon: UsersRound,
+      title: "Equipa de 2 pessoas",
+      description: "Mais rapidez, cobertura e consistência durante a visita.",
+    },
+    {
+      icon: House,
+      title: "Portal do Cliente",
+      description: "Agendamentos, extras, pagamentos e histórico num só lugar.",
+    },
+    {
+      icon: ShoppingBag,
+      title: "Loja do Portal do Cliente",
+      description: "Entrega na próxima limpeza, sujeita a disponibilidade.",
+    },
   ];
 
-  if (TRUST_FLAGS.insuranceActive) {
-    items.splice(4, 0, { icon: ShieldCheck, title: "Seguro de responsabilidade civil", text: "{{PREENCHER: seguradora/apólice}}" });
-  }
-  if (TRUST_FLAGS.employeesWithContract) {
-    items.splice(5, 0, { icon: Users2, title: "Colaboradores com contrato e Segurança Social", text: "Equipa formalizada." });
-  }
-
   return (
-    <section className="border-b border-slate-200 bg-white" aria-label="Compromissos do serviço">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 divide-y divide-slate-200 px-4 sm:grid-cols-2 sm:divide-x sm:divide-y-0 sm:px-6 lg:grid-cols-5 lg:px-8">
-        {items.map((item) => (
-          <article key={item.title} className="flex gap-3 px-1 py-5 sm:px-4">
-            <item.icon className="mt-0.5 h-5 w-5 shrink-0 text-sky-700" />
+    <section className="border-y border-slate-200 bg-white" aria-label="Vantagens do serviço">
+      <div className="mx-auto grid max-w-7xl gap-3 px-4 py-6 sm:grid-cols-3 sm:px-6 lg:px-8">
+        {items.map(({ icon: Icon, title, description }) => (
+          <article key={title} className="flex items-start gap-3 rounded-2xl p-3 sm:p-4">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cyan-50 text-sky-800">
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </span>
             <div>
-              <h2 className="text-xs font-black text-[#0B192C]">{item.title}</h2>
-              <p className="mt-1 text-[11px] leading-5 text-slate-500">{item.text}</p>
+              <h2 className="text-sm font-extrabold text-[#0B192C]">{title}</h2>
+              <p className="mt-1 text-xs leading-5 text-slate-600">{description}</p>
             </div>
           </article>
         ))}
+      </div>
+    </section>
+  );
+}
+
+export function HowItWorks() {
+  return (
+    <section id="como-funciona" className="scroll-mt-24 bg-white py-16 sm:py-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="max-w-2xl">
+          <p className={sectionEyebrow}>Simples e acompanhado</p>
+          <h2 className={`mt-2 ${sectionHeading}`}>Como funciona</h2>
+        </div>
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
+          {HOW_IT_WORKS.map((step, index) => (
+            <article key={step.title} className="rounded-2xl border border-slate-200 bg-[#F5F7FA] p-5 sm:p-6">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-[#00D4FF] text-sm font-black text-[#0B192C]">
+                {index + 1}
+              </span>
+              <h3 className="mt-5 text-base font-extrabold text-[#0B192C]">{step.title}</h3>
+              <p className="mt-2 text-sm leading-6 text-slate-600">{step.description}</p>
+            </article>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -110,56 +186,54 @@ export function Plans() {
   return (
     <section id="planos" className="scroll-mt-24 bg-[#F5F7FA] py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-2xl">
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-sky-700">Subscrição mensal</p>
-          <h2 className="mt-2 text-3xl font-black tracking-tight text-[#0B192C]">Um plano que acompanha o seu ritmo</h2>
+        <div className="mx-auto max-w-3xl text-center">
+          <p className={sectionEyebrow}>Planos de manutenção</p>
+          <h2 className={`mt-2 ${sectionHeading}`}>Planos simples, com equipa de 2 pessoas</h2>
+          <p className="mt-4 text-sm leading-6 text-slate-600 sm:text-base">
+            Escolha o tempo que melhor se adapta à sua casa. Os planos incluem produtos, equipamento e deslocação na zona de atuação.
+          </p>
         </div>
-        <div className="mt-8 grid items-stretch gap-5 lg:grid-cols-3">
+
+        <div className="mt-9 grid items-stretch gap-5 lg:grid-cols-3">
           {LANDING_PLANS.map((plan) => (
-            <article key={plan.name} className={`relative flex h-full flex-col rounded-3xl border p-6 shadow-sm ${plan.highlighted ? "border-[#00D4FF] bg-[#061326] text-white shadow-cyan-500/10" : "border-slate-200 bg-white text-[#0B192C]"}`}>
-              {plan.highlighted && <span className="absolute right-5 top-5 rounded-full bg-[#00D4FF] px-3 py-1 text-[10px] font-black uppercase text-[#061121]">Mais escolhido</span>}
-              <p className={`text-xs font-black uppercase tracking-wider ${plan.highlighted ? "text-cyan-300" : "text-sky-700"}`}>{plan.name}</p>
-              <h3 className="mt-2 pr-24 text-xl font-black">{plan.headline}</h3>
-              <p className={`mt-2 text-xs font-bold ${plan.highlighted ? "text-slate-300" : "text-slate-500"}`}>{plan.duration}</p>
-              <ul className="mt-5 flex-1 space-y-2.5">
-                {plan.description.map((item) => (
-                  <li key={item} className="flex gap-2 text-sm leading-6">
-                    <CheckCircle2 className={`mt-1 h-4 w-4 shrink-0 ${plan.highlighted ? "text-cyan-300" : "text-sky-700"}`} />
-                    <span>{item}</span>
+            <article
+              key={plan.name}
+              className={`relative flex h-full flex-col rounded-3xl border p-6 shadow-sm transition duration-200 hover:-translate-y-1 hover:shadow-lg sm:p-7 ${
+                plan.recommended
+                  ? "border-cyan-500 bg-cyan-50 shadow-cyan-900/10"
+                  : "border-slate-200 bg-white"
+              }`}
+            >
+              {plan.recommended && (
+                <span className="absolute right-5 top-5 rounded-full bg-[#00D4FF] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wide text-[#0B192C]">
+                  Recomendado
+                </span>
+              )}
+              <p className={sectionEyebrow}>{plan.name}</p>
+              <p className="mt-3 flex items-center gap-2 text-sm font-bold text-slate-600">
+                <Clock3 className="h-4 w-4 text-sky-800" aria-hidden="true" />
+                Tempo total: {plan.hours} horas · equipa de 2 pessoas
+              </p>
+              <p className="mt-5 text-4xl font-black tracking-tight text-[#0B192C] tabular-nums">
+                {formatPrice(plan.price)}
+              </p>
+              <p className="mt-1 text-xs font-semibold text-slate-600">Preço por visita</p>
+              <p className="mt-2 min-h-10 text-sm leading-5 text-slate-600">{plan.audience}</p>
+              <ul className="mt-5 flex-1 space-y-3 border-t border-slate-200 pt-5">
+                {plan.includes.map((item) => (
+                  <li key={item} className="flex items-start gap-2.5 text-sm leading-5 text-slate-700">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-sky-800" aria-hidden="true" />
+                    {item}
                   </li>
                 ))}
               </ul>
-              <p className={`mt-5 border-t pt-5 text-xs leading-5 ${plan.highlighted ? "border-white/10 text-slate-300" : "border-slate-200 text-slate-600"}`}>{plan.bonus}</p>
-              <p className="mt-5 text-lg font-black tabular-nums">{plan.price}</p>
-              <PlanSelectionButton plan={plan.name} />
+              <PlanSelectionButton plan={plan.name} highlighted={plan.recommended} />
             </article>
           ))}
         </div>
-        <p className="mt-5 text-center text-sm font-medium text-slate-600">{LANDING_PLAN_NOTE}</p>
-      </div>
-    </section>
-  );
-}
-
-export function OneOffServices() {
-  return (
-    <section className="bg-white py-16">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-[0.35fr_0.65fr]">
-          <div>
-            <p className="text-xs font-black uppercase tracking-[0.16em] text-sky-700">Serviços pontuais</p>
-            <h2 className="mt-2 text-3xl font-black text-[#0B192C]">Intervenções focadas</h2>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {ONE_OFF_SERVICES.map((service) => (
-              <article key={service.title} className="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-5">
-                <Sparkles className="h-5 w-5 text-sky-700" />
-                <h3 className="mt-3 text-sm font-black text-[#0B192C]">{service.title}</h3>
-                <p className="mt-1 text-xs leading-5 text-slate-600">{service.description}</p>
-              </article>
-            ))}
-          </div>
-        </div>
+        <p className="mx-auto mt-5 max-w-4xl text-center text-xs leading-5 text-slate-600">
+          Preços para limpezas de manutenção. Limpezas profundas, mudanças, pós-obras e serviços fora da zona de atuação são objeto de orçamento personalizado.
+        </p>
       </div>
     </section>
   );
@@ -167,59 +241,117 @@ export function OneOffServices() {
 
 export function Extras() {
   return (
-    <section className="border-y border-slate-200 bg-[#F5F7FA] py-14">
+    <section id="extras" className="scroll-mt-24 bg-white py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <h2 className="text-2xl font-black text-[#0B192C]">Extras disponíveis</h2>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {LANDING_EXTRAS.map((extra) => (
-            <article key={extra.title} className="rounded-2xl border border-slate-200 bg-white p-5">
-              <h3 className="text-sm font-black text-[#0B192C]">{extra.title}</h3>
-              <p className="mt-2 text-xs leading-5 text-slate-600">{extra.description}</p>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-export function Autonomy() {
-  return (
-    <section className="bg-[#061326] py-16 text-white">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_0.8fr] lg:items-center lg:px-8">
-        <div>
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-cyan-300">Portal do Cliente</p>
-          <h2 className="mt-2 text-3xl font-black">Não precisa de estar em casa</h2>
-        </div>
-        <div className="grid gap-3">
-          {[
-            "Horários que se adaptam aos seus voos e reuniões",
-            "Confirmação e checklist digital de cada visita",
-            "Reagende, consulte o histórico e descarregue faturas no Portal do Cliente",
-          ].map((item) => (
-            <p key={item} className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-4 text-sm font-semibold text-slate-200">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
-              {item}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className={sectionEyebrow}>Serviços adicionais</p>
+            <h2 className={`mt-2 ${sectionHeading}`}>Personalize a sua limpeza</h2>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600">
+              Adicione extras diretamente no Portal do Cliente, antes da próxima visita.
             </p>
-          ))}
-          <Link href="/login?next=%2Fcliente&force=1" className="mt-2 inline-flex min-h-11 items-center justify-center rounded-xl bg-[#00D4FF] px-5 text-sm font-black text-[#061121]">
-            Entrar no Portal
+          </div>
+          <Link href="/cliente" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-sky-900 underline decoration-cyan-500 underline-offset-4 hover:text-[#0B192C]">
+            Pedir no portal <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
+
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {LANDING_EXTRAS.map((extra) => {
+            const Icon = extraIcons[extra.icon];
+            return (
+              <article key={extra.id} className="flex h-full flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-md">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-50 text-sky-800">
+                  <Icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <h3 className="mt-4 text-sm font-extrabold text-[#0B192C]">{extra.title}</h3>
+                <p className="mt-1 flex-1 text-xs leading-5 text-slate-600">{extra.description}</p>
+                <p className="mt-4 border-t border-slate-100 pt-3 text-sm font-black tabular-nums text-[#0B192C]">
+                  {extra.priceLabel}
+                </p>
+                <Link
+                  href="/cliente"
+                  className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl border border-slate-300 px-3 text-xs font-bold text-[#0B192C] transition hover:border-cyan-500 hover:bg-cyan-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B192C]"
+                >
+                  Pedir no portal
+                </Link>
+              </article>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
 }
 
-export function HomeOffice() {
+export function Store() {
   return (
-    <section className="bg-white py-14">
+    <section id="loja" className="scroll-mt-24 border-y border-slate-200 bg-[#F5F7FA] py-16 sm:py-20">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border border-slate-200 bg-[#F8FAFC] p-6 sm:p-8">
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-sky-700">Escritório em casa</p>
-          <h2 className="mt-2 text-2xl font-black text-[#0B192C]">Protocolo para zonas de teletrabalho</h2>
-          <p className="mt-3 max-w-3xl text-sm leading-6 text-slate-600">
-            Nunca desligamos, movemos ou abrimos nada. Define consigo as zonas reservadas: verde, amarela e vermelha.
+        <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
+          <div>
+            <p className={sectionEyebrow}>Loja do Portal do Cliente</p>
+            <h2 className={`mt-2 ${sectionHeading}`}>Produtos para casa, disponíveis no portal</h2>
+            <p className="mt-4 text-sm leading-6 text-slate-600">
+              Escolha produtos de limpeza e organização no portal. Entrega na próxima limpeza, sujeita a disponibilidade.
+            </p>
+            <Link
+              href="/cliente/loja"
+              className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#0B192C] px-4 text-sm font-bold text-white transition hover:bg-slate-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B192C]"
+            >
+              Ver produtos <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {STORE_CATEGORIES.map((category) => {
+              const Icon = storeIcons[category.icon];
+              return (
+                <Link
+                  key={category.title}
+                  href="/cliente/loja"
+                  className="group flex min-h-28 items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0B192C]"
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-cyan-50 text-sky-800">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-extrabold text-[#0B192C]">{category.title}</span>
+                    <span className="mt-1 block text-xs leading-5 text-slate-600">{category.description}</span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function ServiceArea() {
+  return (
+    <section className="bg-white py-16 sm:py-20">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="rounded-3xl border border-slate-200 bg-[#F5F7FA] p-6 sm:p-9">
+          <div className="flex items-start gap-3">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-cyan-50 text-sky-800">
+              <MapPin className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className={sectionEyebrow}>Onde trabalhamos</p>
+              <h2 className={`mt-2 ${sectionHeading}`}>Ao seu serviço na Margem Sul e arredores</h2>
+            </div>
+          </div>
+          <ul className="mt-6 flex flex-wrap gap-2.5" aria-label="Zonas de atuação">
+            {SERVICE_AREAS.map((area) => (
+              <li key={area} className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-[#0B192C]">
+                {area}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 text-sm text-slate-600">
+            Para outras zonas, contacte-nos para confirmar disponibilidade e deslocação.
           </p>
         </div>
       </div>
@@ -227,37 +359,23 @@ export function HomeOffice() {
   );
 }
 
-export function HowItWorks() {
+export function QuoteRequest() {
   return (
-    <section id="como-funciona" className="scroll-mt-24 bg-[#F5F7FA] py-16">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <h2 className="text-3xl font-black text-[#0B192C]">Como funciona</h2>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {HOW_IT_WORKS.map((step, index) => (
-            <article key={step} className="relative rounded-2xl border border-slate-200 bg-white p-5">
-              <span className="grid h-9 w-9 place-items-center rounded-full bg-[#00D4FF] text-sm font-black text-[#061121]">{index + 1}</span>
-              <p className="mt-4 text-sm font-black leading-6 text-[#0B192C]">{step}</p>
-            </article>
-          ))}
+    <section id="orcamento" className="scroll-mt-24 bg-[#F5F7FA] py-16 sm:py-20">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[0.8fr_1.2fr] lg:items-start lg:px-8">
+        <div className="max-w-xl">
+          <p className={sectionEyebrow}>Pedido de orçamento</p>
+          <h2 className={`mt-2 ${sectionHeading}`}>Precisa de um serviço personalizado?</h2>
+          <p className="mt-4 text-sm leading-6 text-slate-600">
+            Envie os detalhes do espaço e do serviço pretendido. A R&amp;R Services analisará o pedido e confirmará uma proposta.
+          </p>
+          <div className="mt-5 flex items-center gap-2 text-xs font-semibold text-slate-600">
+            <ShieldCheck className="h-4 w-4 text-sky-800" aria-hidden="true" />
+            Os dados são usados para responder a este pedido.
+          </div>
         </div>
-      </div>
-    </section>
-  );
-}
-
-export function Testimonials() {
-  if (TESTIMONIALS.length === 0) return null;
-
-  return (
-    <section className="bg-white py-16">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid gap-4 md:grid-cols-3">
-          {TESTIMONIALS.map((testimonial) => (
-            <figure key={testimonial.author} className="rounded-2xl border border-slate-200 p-5">
-              <blockquote className="text-sm leading-6 text-slate-700">“{testimonial.quote}”</blockquote>
-              <figcaption className="mt-3 text-xs font-black text-[#0B192C]">{testimonial.author}</figcaption>
-            </figure>
-          ))}
+        <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+          <LeadForm />
         </div>
       </div>
     </section>
@@ -266,16 +384,21 @@ export function Testimonials() {
 
 export function Faq() {
   return (
-    <section id="faq" className="scroll-mt-24 bg-white py-16">
+    <section id="faq" className="scroll-mt-24 bg-white py-16 sm:py-20">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-        <h2 className="text-3xl font-black text-[#0B192C]">Perguntas frequentes</h2>
+        <div className="text-center">
+          <p className={sectionEyebrow}>Dúvidas comuns</p>
+          <h2 className={`mt-2 ${sectionHeading}`}>Perguntas frequentes</h2>
+        </div>
         <div className="mt-8 divide-y divide-slate-200 rounded-3xl border border-slate-200 bg-white px-5 sm:px-7">
           {LANDING_FAQS.map((faq) => (
             <details key={faq.question} className="group py-5">
-              <summary className="cursor-pointer list-none text-sm font-black text-[#0B192C] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#00D4FF]">
+              <summary className="cursor-pointer list-none text-sm font-extrabold text-[#0B192C] focus-visible:rounded-sm">
                 <span className="flex items-center justify-between gap-4">
                   {faq.question}
-                  <span className="text-sky-700 transition group-open:rotate-45" aria-hidden="true">+</span>
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-cyan-50 text-lg font-medium text-sky-800 transition group-open:rotate-45" aria-hidden="true">
+                    +
+                  </span>
                 </span>
               </summary>
               <p className="mt-3 pr-8 text-sm leading-6 text-slate-600">{faq.answer}</p>
@@ -287,33 +410,78 @@ export function Faq() {
   );
 }
 
+export function FinalCta() {
+  return (
+    <section className="bg-[#F5F7FA] px-4 py-12 sm:px-6 sm:py-16">
+      <div className="mx-auto max-w-7xl rounded-3xl bg-[#0B192C] px-6 py-10 text-white sm:px-10 sm:py-12 lg:flex lg:items-center lg:justify-between lg:gap-8">
+        <div className="max-w-2xl">
+          <p className="text-xs font-extrabold uppercase tracking-[0.14em] text-cyan-200">
+            R&amp;R Services
+          </p>
+          <h2 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">
+            Marque a sua próxima limpeza em minutos.
+          </h2>
+          <p className="mt-3 text-sm leading-6 text-slate-200">
+            Equipa de 2 pessoas, produtos incluídos e Portal do Cliente para gerir tudo online.
+          </p>
+        </div>
+        <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:mt-0 lg:shrink-0">
+          <Link href="/cliente" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#00D4FF] px-5 text-sm font-extrabold text-[#0B192C] transition hover:bg-cyan-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            Marcar agora <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+          <Link href="/login" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-white/40 px-5 text-sm font-bold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+            Entrar na área de cliente
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function Footer() {
   return (
-    <footer className="border-t border-slate-800 bg-[#061326] text-slate-300">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
+    <footer className="border-t border-slate-200 bg-white text-slate-600">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
         <div>
-          <p className="text-lg font-black text-white">R&amp;R Services</p>
-          <p className="mt-3 text-xs leading-5">{"{{PREENCHER: designação social}}"} · NIF {"{{PREENCHER}}"}</p>
-          <p className="mt-1 text-xs leading-5">{"{{PREENCHER: morada}}"}</p>
+          <p className="text-lg font-black text-[#0B192C]">R&amp;R Services</p>
+          <p className="mt-2 text-xs leading-5">Limpezas residenciais na Margem Sul e arredores.</p>
+          <p className="mt-3 text-[11px] leading-5">Preços em euros. IVA aplicável quando aplicável.</p>
         </div>
+
         <div>
-          <p className="text-xs font-black uppercase tracking-wider text-white">Contacto</p>
-          <p className="mt-3 text-xs">{"{{PREENCHER: telefone}}"}</p>
-          <p className="mt-1 text-xs">{"{{PREENCHER: e-mail}}"}</p>
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#0B192C]">Explorar</h2>
+          <nav className="mt-3 flex flex-col items-start gap-2 text-xs" aria-label="Links de serviços">
+            <a href="#como-funciona" className="hover:text-sky-800">Serviços</a>
+            <a href="#planos" className="hover:text-sky-800">Planos</a>
+            <a href="#extras" className="hover:text-sky-800">Extras</a>
+            <a href="#loja" className="hover:text-sky-800">Loja</a>
+            <a href="#faq" className="hover:text-sky-800">FAQ</a>
+          </nav>
         </div>
+
         <div>
-          <p className="text-xs font-black uppercase tracking-wider text-white">Zonas atendidas</p>
-          <p className="mt-3 text-xs leading-6">Moita · Montijo · Alcochete · Barreiro · Seixal · Setúbal · Lisboa</p>
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#0B192C]">Área de cliente</h2>
+          <nav className="mt-3 flex flex-col items-start gap-2 text-xs" aria-label="Acesso ao cliente">
+            <Link href="/login" className="hover:text-sky-800">Área de Cliente</Link>
+            <Link href="/cliente" className="hover:text-sky-800">Portal do Cliente</Link>
+            <Link href="/cliente/loja" className="hover:text-sky-800">Loja</Link>
+          </nav>
         </div>
+
         <div>
-          <p className="text-xs font-black uppercase tracking-wider text-white">Informação legal</p>
-          <div className="mt-3 flex flex-col gap-2 text-xs">
-            <Link href="/privacidade" className="hover:text-cyan-300">Privacidade</Link>
-            <Link href="/termos" className="hover:text-cyan-300">Termos</Link>
-            <a href="https://{{PREENCHER: URL do Livro de Reclamações Eletrónico}}" className="hover:text-cyan-300">Livro de Reclamações Eletrónico</a>
-            <p>{"{{PREENCHER: entidade RAL}}"}</p>
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-[#0B192C]">Contacto e informação</h2>
+          <div className="mt-3 flex flex-col items-start gap-2 text-xs">
+            <a href="tel:+351969177571" className="hover:text-sky-800">+351 969 177 571</a>
+            <a href="https://wa.me/351969177571" target="_blank" rel="noreferrer" className="hover:text-sky-800">WhatsApp</a>
+            <a href="mailto:rrservices.pt@gmail.com" className="hover:text-sky-800">rrservices.pt@gmail.com</a>
+            <Link href="/privacidade" className="hover:text-sky-800">Política de Privacidade</Link>
+            <Link href="/termos" className="hover:text-sky-800">Termos e Condições</Link>
+            <a href="https://www.livroreclamacoes.pt/" target="_blank" rel="noreferrer" className="hover:text-sky-800">Livro de Reclamações</a>
           </div>
         </div>
+      </div>
+      <div className="border-t border-slate-100 px-4 py-4 text-center text-[11px] text-slate-500">
+        © {new Date().getFullYear()} R&amp;R Services
       </div>
     </footer>
   );
