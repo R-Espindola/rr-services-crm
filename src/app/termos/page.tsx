@@ -66,6 +66,7 @@ export default function TermsPage() {
 
       <section>
         <h2>8. Reclamações e resolução de litígios</h2>
+        {/* TODO: substituir os dados pendentes da entidade RAL e do Livro de Reclamações antes do deploy final. */}
         <p>Para resolver uma questão sobre o serviço, contacte primeiro a R&amp;R Services através de <a className="font-semibold text-cyan-800 underline" href="mailto:rrservices.pt@gmail.com">rrservices.pt@gmail.com</a> ou +351 969 177 571. O consumidor pode recorrer à entidade de Resolução Alternativa de Litígios (RAL) competente. {"{{PREENCHER: designação e contactos da entidade RAL; dados do Livro de Reclamações}}"}</p>
         <p>O consumidor pode ainda recorrer às entidades de defesa do consumidor e aos tribunais competentes, nos termos da lei.</p>
       </section>
