@@ -141,41 +141,41 @@ export default function WorkerShiftPage() {
   }
 
   if (loading) {
-    return <main className="flex min-h-dvh items-center justify-center bg-[#F4F7FB] text-sm font-bold text-slate-500">A carregar o registo de turnos...</main>
+    return <main className="flex min-h-dvh items-center justify-center bg-[var(--background-light)] text-sm font-bold text-slate-500">A carregar o registo de turnos...</main>
   }
 
   const onBreak = Boolean(activeShift?.break_started_at)
   const activeSeconds = activeShift ? elapsedShiftSeconds(activeShift, now) : 0
 
   return (
-    <main className="min-h-dvh bg-[#F4F7FB] px-4 py-6 text-[#0B192C] sm:px-8 sm:py-10">
+    <main className="min-h-dvh bg-[var(--background-light)] px-4 py-6 text-[var(--primary-navy)] sm:px-8 sm:py-8">
       <div className="mx-auto max-w-6xl space-y-6">
-        <header className="relative isolate overflow-hidden rounded-3xl bg-[#061121] p-6 text-white shadow-xl sm:p-8">
-          <div className="pointer-events-none absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-cyan-400/15 blur-3xl" />
+        <header className="relative isolate overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6 shadow-sm sm:p-8">
+          <div className="pointer-events-none absolute -right-20 -top-24 -z-10 h-72 w-72 rounded-full bg-cyan-100/70 blur-3xl" />
           <div>
-            <Link href="/trabalhador/agenda" className="text-xs font-bold text-cyan-300 transition hover:text-white">← Agenda de hoje</Link>
-            <h1 className="mt-2 text-2xl font-black tracking-tight sm:text-3xl">Turno e pausas</h1>
-            <p className="mt-1 text-sm text-slate-300">{workerName ? `Registo de ${workerName}` : 'Registo do seu tempo de trabalho'}</p>
+            <Link href="/trabalhador/agenda" className="text-xs font-bold text-cyan-800 transition hover:underline">← Agenda de hoje</Link>
+            <h1 className="mt-2 text-2xl font-black tracking-tight text-[var(--primary-navy)] sm:text-3xl">Turno e pausas</h1>
+            <p className="mt-1 text-sm text-slate-600">{workerName ? `Registo de ${workerName}` : 'Registo do seu tempo de trabalho'}</p>
           </div>
           <nav aria-label="Navegação do trabalhador" className="flex flex-wrap gap-2">
-            <Link href="/trabalhador/agenda" className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/15">Agenda</Link>
-            <Link href="/trabalhador/horas" className="rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/15">Horas por limpeza</Link>
+            <Link href="/trabalhador/agenda" className="inline-flex min-h-10 items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-2 text-xs font-bold text-[var(--primary-navy)] transition hover:bg-[var(--background-light)]">Agenda</Link>
+            <Link href="/trabalhador/horas" className="inline-flex min-h-10 items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-3 py-2 text-xs font-bold text-[var(--primary-navy)] transition hover:bg-[var(--background-light)]">Horas por limpeza</Link>
           </nav>
         </header>
 
         {error && <p role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-700">{error}</p>}
         {notice && <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">{notice}</p>}
 
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+        <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-sm sm:p-8">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <span className={`inline-flex rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-wider ${activeShift ? onBreak ? 'bg-violet-100 text-violet-800' : 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
                 {activeShift ? onBreak ? 'Em pausa' : 'Turno ativo' : 'Sem turno ativo'}
               </span>
-              <p className="mt-4 font-mono text-4xl font-black tracking-tight tabular-nums text-[#0B192C] sm:text-5xl" aria-live="polite">
+              <p className="mt-4 font-mono text-4xl font-black tracking-tight tabular-nums text-[var(--primary-navy)] sm:text-5xl" aria-live="polite">
                 {activeShift ? formatDuration(activeSeconds) : '00h 00m 00s'}
               </p>
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-slate-600">
                 {activeShift
                   ? `Início às ${formatTime(activeShift.started_at)} · pausas excluídas do total`
                   : 'Inicie o turno quando começar o seu período de trabalho.'}
@@ -183,7 +183,7 @@ export default function WorkerShiftPage() {
             </div>
             <div className="grid w-full gap-2 sm:w-auto sm:min-w-48">
               {!activeShift ? (
-                <button type="button" disabled={busy !== null} onClick={() => void performAction('start')} className="min-h-12 rounded-xl bg-[#0B192C] px-5 text-sm font-bold text-white transition hover:bg-slate-800 disabled:opacity-50">
+                <button type="button" disabled={busy !== null} onClick={() => void performAction('start')} className="min-h-12 rounded-xl bg-[var(--primary-navy)] px-5 text-sm font-bold text-white transition hover:opacity-90 disabled:opacity-50">
                   {busy === 'start' ? 'A iniciar...' : 'Iniciar turno'}
                 </button>
               ) : (
@@ -204,36 +204,36 @@ export default function WorkerShiftPage() {
               )}
             </div>
           </div>
-          <p className="mt-5 border-t border-slate-100 pt-4 text-xs leading-5 text-slate-500">
+          <p className="mt-5 border-t border-[var(--border-subtle)] pt-4 text-xs leading-5 text-slate-600">
             Este registo é separado do cronómetro de cada limpeza. O total do turno desconta as pausas registadas.
           </p>
         </section>
 
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+        <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-sm sm:p-8">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-700">Últimos 30 dias</p>
-              <h2 className="mt-1 text-lg font-black">Histórico de turnos</h2>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-800">Últimos 30 dias</p>
+              <h2 className="mt-1 text-lg font-black text-[var(--primary-navy)]">Histórico de turnos</h2>
             </div>
             <p className="text-xs font-semibold tabular-nums text-slate-500">
               {completedSummary.shifts} turnos · {formatDuration(completedSummary.workedSeconds)}
             </p>
           </div>
           {history.length ? (
-            <ul className="mt-5 divide-y divide-slate-100">
+            <ul className="mt-5 divide-y divide-[var(--border-subtle)]">
               {history.map((shift) => (
                 <li key={shift.id} className="flex flex-col gap-1 py-4 sm:flex-row sm:items-center sm:justify-between">
-                  <span className="text-sm font-bold capitalize text-slate-800">{formatDate(shift.started_at)}</span>
+                  <span className="text-sm font-bold capitalize text-[var(--primary-navy)]">{formatDate(shift.started_at)}</span>
                   <span className="text-xs tabular-nums text-slate-500">
                     {formatTime(shift.started_at)}–{formatTime(shift.ended_at)}
                     {' · '}pausa {formatDuration(shift.break_duration_seconds)}
-                    {' · '}<strong className="text-slate-700">{formatDuration(elapsedShiftSeconds(shift, now))}</strong>
+                    {' · '}<strong className="text-[var(--primary-navy)]">{formatDuration(elapsedShiftSeconds(shift, now))}</strong>
                   </span>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-5 rounded-2xl bg-slate-50 p-5 text-center text-sm text-slate-500">Ainda não existem turnos concluídos neste período.</p>
+            <p className="mt-5 rounded-2xl bg-[var(--background-light)] p-5 text-center text-sm text-slate-600">Ainda não existem turnos concluídos neste período.</p>
           )}
         </section>
       </div>

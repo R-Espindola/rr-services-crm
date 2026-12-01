@@ -685,7 +685,7 @@ export default function AgendaPage() {
                   <th className="p-4">Cliente</th>
                   <th className="p-4">Serviço</th>
                   <th className="p-4">Data & Hora</th>
-                  <th className="p-4">Funcionário</th>
+                  <th className="p-4">Atribuição</th>
                   <th className="p-4">Valor (€)</th>
                   <th className="p-4">Pagamento</th>
                   <th className="p-4">Estado</th>
@@ -715,6 +715,13 @@ export default function AgendaPage() {
                           <option value="">Sem funcionário</option>
                           {workersList.filter((worker) => worker.active || worker.user_id === (order.assigned_worker_id ?? order.worker_user_id)).map((worker) => <option key={worker.user_id} value={worker.user_id} disabled={!worker.active}>{worker.display_name}{worker.active ? '' : ' (inativo)'}</option>)}
                         </select>
+                        {order.assigned_workers && order.assigned_workers.length > 0 && (
+                          <ul aria-label="Trabalhadores atribuídos" className="mt-2 flex flex-wrap gap-1">
+                            {order.assigned_workers.map((worker) => (
+                              <li key={worker.worker_user_id} className="rounded-full bg-cyan-50 px-2 py-1 text-[10px] font-semibold text-cyan-900">{worker.display_name}</li>
+                            ))}
+                          </ul>
+                        )}
                       </td>
                       <td className="p-4 font-extrabold tabular-nums text-[#0B192C]">{formatMoney(order.total_amount)} €</td>
                       
@@ -784,14 +791,24 @@ export default function AgendaPage() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Pagamento</label>
-                  <select value={order.payment_status || 'pending'} onChange={(e) => handlePaymentStatusChange(order.id, e.target.value)} aria-label="Estado do pagamento" disabled={order.status === 'cancelled'} className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2 text-xs font-semibold disabled:cursor-not-allowed disabled:text-slate-400">
+                  <select value={order.payment_status || 'pending'} onChange={(e) => handlePaymentStatusChange(order.id, e.target.value)} aria-label="Estado do pagamento" disabled={order.status === 'cancelled'} className={`w-full rounded-xl border p-2 text-xs font-semibold disabled:cursor-not-allowed disabled:text-slate-400 ${order.payment_status === 'paid' ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
                     <option value="pending">⏳ Falta Pagar</option>
                     <option value="paid">✅ Pago</option>
                   </select>
                 </div>
+                {order.assigned_workers && order.assigned_workers.length > 0 && (
+                  <div>
+                    <p className="mb-1 text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Trabalhadores atribuídos</p>
+                    <ul className="flex flex-wrap gap-1.5">
+                      {order.assigned_workers.map((worker) => (
+                        <li key={worker.worker_user_id} className="rounded-full bg-cyan-50 px-2.5 py-1 text-[10px] font-semibold text-cyan-900">{worker.display_name}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
                 <div>
                   <label className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Estado</label>
-                  <select value={order.status} onChange={(e) => handleStatusChange(order.id, e.target.value)} aria-label="Estado operacional" className="w-full rounded-xl border border-slate-200 bg-white p-2 text-xs font-semibold">
+                  <select value={order.status} onChange={(e) => handleStatusChange(order.id, e.target.value)} aria-label="Estado operacional" className={`w-full rounded-xl border p-2 text-xs font-semibold ${order.status === 'completed' ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : order.status === 'cancelled' ? 'border-rose-300 bg-rose-50 text-rose-800' : order.status === 'en_route' || order.status === 'in_progress' ? 'border-sky-300 bg-sky-50 text-sky-800' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
                     <option value="pending">Pendente</option>
                     <option value="confirmed">Confirmada</option>
                     <option value="en_route">Equipa a caminho</option>

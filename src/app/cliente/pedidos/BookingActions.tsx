@@ -54,7 +54,7 @@ export default function BookingActions({ order }: { order: CalendarOrder }) {
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => setOpen(open === "reschedule" ? null : "reschedule")} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 px-3 text-xs font-bold text-slate-700 transition hover:bg-slate-50">
+        <button type="button" onClick={() => setOpen(open === "reschedule" ? null : "reschedule")} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--client-border)] px-3 text-xs font-bold text-[var(--client-text)] transition hover:bg-[var(--client-soft)]">
           Reagendar
         </button>
         <button type="button" onClick={() => setOpen(open === "cancel" ? null : "cancel")} className="inline-flex min-h-11 items-center justify-center rounded-xl border border-rose-200 px-3 text-xs font-bold text-rose-700 transition hover:bg-rose-50">
@@ -62,10 +62,10 @@ export default function BookingActions({ order }: { order: CalendarOrder }) {
         </button>
       </div>
       {open === "reschedule" && (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-          <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-500" htmlFor={"reschedule-" + order.id}>Nova data e hora</label>
-          <input id={"reschedule-" + order.id} type="datetime-local" value={scheduledDate} onChange={(event) => setScheduledDate(event.target.value)} className="mt-2 min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-800" />
-          <button type="button" disabled={!scheduledDate || isPending} onClick={submitReschedule} className="mt-2 min-h-11 w-full rounded-lg bg-[#0B192C] px-3 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-50">
+        <div className="rounded-xl border border-[var(--client-border)] bg-[var(--client-soft)] p-3">
+          <label className="block text-[10px] font-extrabold uppercase tracking-wider text-[var(--client-text)]" htmlFor={"reschedule-" + order.id}>Nova data e hora</label>
+          <input id={"reschedule-" + order.id} type="datetime-local" value={scheduledDate} onChange={(event) => setScheduledDate(event.target.value)} className="mt-2 min-h-11 w-full rounded-xl border border-[var(--client-border)] bg-[var(--client-surface)] px-3 text-sm text-[var(--client-text)] focus:border-[var(--client-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--client-accent)]/20" />
+          <button type="button" disabled={!scheduledDate || isPending} onClick={submitReschedule} className="mt-2 min-h-11 w-full rounded-xl bg-[var(--client-primary)] px-3 text-xs font-bold text-[var(--client-hero-text)] transition hover:opacity-90 disabled:opacity-50">
             {isPending ? "A guardar..." : "Confirmar nova data"}
           </button>
         </div>
@@ -78,7 +78,7 @@ export default function BookingActions({ order }: { order: CalendarOrder }) {
           </button>
         </div>
       )}
-      {message && <p role="status" className="text-xs font-semibold text-slate-600">{message}</p>}
+      {message && <p role="status" className="text-xs font-semibold text-[var(--client-muted)]">{message}</p>}
     </div>
   );
 }

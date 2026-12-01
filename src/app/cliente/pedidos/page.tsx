@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import OrdersCalendar from "./OrdersCalendar";
+import ClientStatusBadge from "../ClientStatusBadge";
 
 interface Order {
   id: string;
@@ -44,15 +45,6 @@ const STATUS_LABELS: Record<string, string> = {
   in_progress: "Em Execução",
   completed: "Concluído",
   cancelled: "Cancelado",
-};
-
-const STATUS_CLASSES: Record<string, string> = {
-  completed: "bg-emerald-50 text-emerald-700 border border-emerald-200",
-  cancelled: "bg-rose-50 text-rose-700 border border-rose-200",
-  in_progress: "bg-blue-50 text-blue-700 border border-blue-200",
-  pending: "bg-amber-50 text-amber-700 border border-amber-200",
-  confirmed: "bg-blue-50 text-blue-700 border border-blue-200",
-  en_route: "bg-cyan-50 text-cyan-700 border border-cyan-200",
 };
 
 const formatDate = (dateString: string | null) => {
@@ -148,16 +140,16 @@ export default function PedidosPage() {
   });
 
   return (
-    <div className="min-h-dvh overflow-x-hidden bg-[#F4F7FB] pb-8 text-[#0B192C] ">
+    <div className="min-h-dvh overflow-x-hidden bg-[var(--client-page)] pb-8 text-[var(--client-text)]">
 
 
       <section className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-9 lg:px-8">
         <div className="mb-7 sm:mb-9">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">Portal do cliente</p>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0B192C] sm:text-3xl">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--client-accent-text)]">Portal do cliente</p>
+          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[var(--client-text)] sm:text-3xl">
             Histórico de Pedidos e Intervenções
           </h1>
-          <p className="text-slate-500 text-sm mt-1">
+          <p className="mt-1 text-sm text-[var(--client-muted)]">
             Consulte o estado das suas limpezas, serviços extra e encomendas.
           </p>
         </div>
@@ -165,7 +157,7 @@ export default function PedidosPage() {
         {!loading && !error && <OrdersCalendar orders={orders} />}
 
         {loading ? (
-          <div className="py-20 text-center text-slate-400 font-medium">
+          <div className="py-20 text-center font-medium text-[var(--client-muted)]">
             A carregar pedidos...
           </div>
         ) : error ? (
@@ -173,30 +165,30 @@ export default function PedidosPage() {
             {error}
           </div>
         ) : filteredOrders.length === 0 ? (
-          <div className="rounded-3xl border border-slate-200/80 bg-white p-12 text-center shadow-sm">
+          <div className="rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-12 text-center shadow-sm">
             {filterStatus !== "todos" ? (
               <>
-                <p className="text-slate-600 font-medium text-lg">
+                <p className="text-lg font-medium text-[var(--client-text)]">
                   Nenhum pedido encontrado com este estado.
                 </p>
                 <button
                   onClick={() => setFilterStatus("todos")}
-                  className="mt-4 text-sm font-bold text-[#00D4FF] hover:underline"
+                  className="mt-4 min-h-10 text-sm font-bold text-[var(--client-accent-text)] hover:underline"
                 >
                   Ver todos os pedidos
                 </button>
               </>
             ) : (
               <>
-                <p className="text-slate-600 font-medium text-lg">
+                <p className="text-lg font-medium text-[var(--client-text)]">
                   Ainda não tem pedidos registados.
                 </p>
-                <p className="text-slate-400 text-sm mt-2">
+                <p className="mt-2 text-sm text-[var(--client-muted)]">
                   Os seus serviços e intervenções aparecerão aqui assim que forem agendados.
                 </p>
                 <Link
                   href="/cliente/extras"
-                  className="mt-6 inline-block bg-[#0B192C] text-white px-6 py-3 rounded-2xl font-bold hover:bg-slate-800 transition"
+                  className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-[var(--client-primary)] px-6 py-3 font-bold text-[var(--client-hero-text)] transition hover:opacity-90"
                 >
                   Solicitar um serviço
                 </Link>
@@ -207,13 +199,13 @@ export default function PedidosPage() {
           <>
             <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold uppercase text-slate-500">
+                <span className="text-xs font-bold uppercase text-[var(--client-muted)]">
                   Filtrar por estado:
                 </span>
                 <select
                   value={filterStatus}
                   onChange={(e) => setFilterStatus(e.target.value)}
-                  className="min-h-11 w-full rounded-2xl border border-slate-200 bg-white px-4 py-2 text-sm shadow-sm outline-none transition focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10 sm:w-auto"
+                  className="min-h-11 w-full rounded-xl border border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-2 text-sm text-[var(--client-text)] shadow-sm outline-none transition focus:border-[var(--client-accent)] focus:ring-4 focus:ring-[var(--client-accent)]/10 sm:w-auto"
                 >
                   <option value="todos">Todos os estados</option>
                   <option value="pending">Pendente</option>
@@ -224,15 +216,15 @@ export default function PedidosPage() {
               </div>
               <Link
                 href="/cliente/extras"
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-2xl bg-[#0B192C] px-5 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 sm:w-auto"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[var(--client-primary)] px-5 py-2.5 text-xs font-bold text-[var(--client-hero-text)] shadow-sm transition hover:opacity-90 sm:w-auto"
               >
                 + Solicitar serviço
               </Link>
             </div>
 
-            <div className="hidden overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/60 lg:block">
+            <div className="hidden overflow-hidden rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] shadow-sm lg:block">
               <table className="w-full text-left text-sm">
-                <thead className="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500 font-bold">
+                <thead className="border-b border-[var(--client-border)] bg-[var(--client-soft)] text-xs font-bold uppercase text-[var(--client-muted)]">
                   <tr>
                     <th className="p-4">Referência</th>
                     <th className="p-4">Serviço</th>
@@ -243,40 +235,36 @@ export default function PedidosPage() {
                     <th className="p-4 text-right">Detalhes</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-[var(--client-border)]">
                   {filteredOrders.map((order) => (
-                    <tr key={order.id} className="hover:bg-slate-50 transition">
-                      <td className="p-4 font-bold text-[#0B192C]">
+                    <tr key={order.id} className="transition hover:bg-[var(--client-soft)]">
+                      <td className="p-4 font-bold text-[var(--client-text)]">
                         #{order.id.substring(0, 8).toUpperCase()}
                       </td>
-                      <td className="p-4 text-slate-600 font-medium">
+                      <td className="p-4 font-medium text-[var(--client-muted)]">
                         {order.service_type}
                       </td>
-                      <td className="p-4 text-slate-600">
+                      <td className="p-4 text-[var(--client-muted)]">
                         {formatDate(order.scheduled_date)}
                       </td>
-                      <td className="p-4 text-slate-600 text-sm">
+                      <td className="p-4 text-sm text-[var(--client-muted)]">
                         {formatAddress(order.clients)}
                       </td>
-                      <td className="p-4 font-extrabold text-[#0B192C]">
+                      <td className="p-4 font-extrabold text-[var(--client-text)]">
                         {formatPreco(order.total_amount || 0)}
                       </td>
                       <td className="p-4">
-                        <span className={`px-3 py-1 rounded-full text-xs font-bold inline-block ${
-                          STATUS_CLASSES[order.status] || STATUS_CLASSES.pending
-                        }`}>
-                          {STATUS_LABELS[order.status] || order.status}
-                        </span>
+                        <ClientStatusBadge status={order.status} label={STATUS_LABELS[order.status] || order.status} />
                       </td>
                       <td className="p-4 text-right">
                         {order.notes ? (
                           <button
-                            className="text-xs font-bold text-[#00D4FF] hover:underline cursor-pointer"
+                            className="min-h-10 text-xs font-bold text-[var(--client-accent-text)] hover:underline"
                           >
                             Ver detalhes
                           </button>
                         ) : (
-                          <span className="text-xs text-slate-400">Sem detalhes</span>
+                          <span className="text-xs text-[var(--client-muted)]">Sem detalhes</span>
                         )}
                       </td>
                     </tr>
@@ -286,22 +274,20 @@ export default function PedidosPage() {
             </div>
             <div className="space-y-3 lg:hidden">
               {filteredOrders.map((order) => (
-                <article key={order.id} className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm shadow-slate-200/50 transition hover:-translate-y-0.5 hover:border-cyan-200 sm:p-5">
+                <article key={order.id} className="rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--client-accent)] sm:p-5">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Pedido #{order.id.substring(0, 8).toUpperCase()}</p>
-                      <h2 className="mt-1 break-words text-base font-bold text-[#0B192C]">{order.service_type}</h2>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--client-muted)]">Pedido #{order.id.substring(0, 8).toUpperCase()}</p>
+                      <h2 className="mt-1 break-words text-base font-bold text-[var(--client-text)]">{order.service_type}</h2>
                     </div>
-                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${STATUS_CLASSES[order.status] || STATUS_CLASSES.pending}`}>
-                      {STATUS_LABELS[order.status] || order.status}
-                    </span>
+                    <ClientStatusBadge status={order.status} label={STATUS_LABELS[order.status] || order.status} />
                   </div>
-                  <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-sm">
-                    <div><p className="text-xs font-medium text-slate-400">Data e hora</p><p className="mt-1 font-semibold text-slate-700">{formatDate(order.scheduled_date)}</p></div>
-                    <div><p className="text-xs font-medium text-slate-400">Valor</p><p className="mt-1 font-extrabold text-[#0B192C]">{formatPreco(order.total_amount || 0)}</p></div>
-                    <div className="col-span-2"><p className="text-xs font-medium text-slate-400">Morada</p><p className="mt-1 text-slate-700">{formatAddress(order.clients)}</p></div>
+                  <div className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--client-border)] pt-3 text-sm">
+                    <div><p className="text-xs font-medium text-[var(--client-muted)]">Data e hora</p><p className="mt-1 font-semibold text-[var(--client-text)]">{formatDate(order.scheduled_date)}</p></div>
+                    <div><p className="text-xs font-medium text-[var(--client-muted)]">Valor</p><p className="mt-1 font-extrabold text-[var(--client-text)]">{formatPreco(order.total_amount || 0)}</p></div>
+                    <div className="col-span-2"><p className="text-xs font-medium text-[var(--client-muted)]">Morada</p><p className="mt-1 text-[var(--client-text)]">{formatAddress(order.clients)}</p></div>
                   </div>
-                  {order.notes && <p className="mt-3 rounded-2xl bg-slate-50 p-3 text-sm leading-5 text-slate-600">{order.notes}</p>}
+                  {order.notes && <p className="mt-3 rounded-2xl bg-[var(--client-soft)] p-3 text-sm leading-5 text-[var(--client-muted)]">{order.notes}</p>}
                 </article>
               ))}
             </div>

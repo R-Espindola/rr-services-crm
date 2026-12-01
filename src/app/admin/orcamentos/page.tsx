@@ -503,7 +503,7 @@ export default function QuotesPage() {
       {/* TABELA DE ORÇAMENTOS */}
       <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[750px]">
+          <table data-admin-mobile-cards aria-label="Orçamentos" className="w-full text-left border-collapse min-w-[750px]">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 <th className="py-4 px-6">Cliente</th>
@@ -529,22 +529,22 @@ export default function QuotesPage() {
               ) : (
                 filteredQuotes.map((q) => (
                   <tr key={q.id} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-4 px-6 font-bold text-[#0B192C]">
+                    <td data-label="Cliente" className="py-4 px-6 font-bold text-[#0B192C]">
                       {q.clients?.name || 'Cliente'}
                       <div className="text-xs font-normal text-slate-400">{q.clients?.phone}</div>
                     </td>
-                    <td className="py-4 px-6 text-slate-700 font-medium text-xs sm:text-sm">
+                    <td data-label="Tipo e tipologia" className="py-4 px-6 text-slate-700 font-medium text-xs sm:text-sm">
                       {q.service_type}
                       <span className="text-xs font-bold text-[#00D4FF] block">{q.typology}</span>
                     </td>
-                    <td className="py-4 px-6 text-slate-600 text-xs font-medium">{frequencyLabel(q.frequency || 'pontual')}</td>
-                    <td className="py-4 px-6 font-extrabold text-[#0B192C]">
+                    <td data-label="Frequência" className="py-4 px-6 text-slate-600 text-xs font-medium">{frequencyLabel(q.frequency || 'pontual')}</td>
+                    <td data-label="Valor total" className="py-4 px-6 font-extrabold text-[#0B192C]">
                       {Number(q.total || 0).toFixed(2)} €
                     </td>
-                    <td className={`py-4 px-6 font-bold text-xs ${quoteGrossMargin(q) >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
+                    <td data-label="Margem de lucro" className={`py-4 px-6 font-bold text-xs ${quoteGrossMargin(q) >= 0 ? 'text-emerald-700' : 'text-rose-700'}`}>
                       {quoteGrossMargin(q).toFixed(1)}%
                     </td>
-                    <td className="py-4 px-6">
+                    <td data-label="Estado" className="py-4 px-6">
                       <select
                         value={q.status}
                         onChange={(e) => handleUpdateQuoteStatus(q.id, e.target.value)}
@@ -564,7 +564,7 @@ export default function QuotesPage() {
                         <option value="rejected">Recusado</option>
                       </select>
                     </td>
-                    <td className="py-4 px-6 text-right">
+                    <td data-label="Ações" className="py-4 px-6 text-right">
                       <div className="flex justify-end gap-2">
                         <button
                           onClick={() => setViewingQuote(q)}
@@ -655,7 +655,7 @@ export default function QuotesPage() {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse min-w-[500px]">
+                <table data-admin-mobile-cards aria-label="Detalhes do orçamento" className="w-full text-left text-xs border-collapse min-w-[500px]">
                   <thead>
                     <tr className="bg-[#0B192C] text-white font-bold uppercase text-[10px]">
                       <th className="py-3 px-4 rounded-l-xl">Descrição do Serviço</th>
@@ -666,10 +666,10 @@ export default function QuotesPage() {
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     <tr>
-                      <td className="py-4 px-4 font-bold text-[#0B192C]">{viewingQuote.service_type}</td>
-                      <td className="py-4 px-4 font-medium text-slate-700">{viewingQuote.typology || 'T2'}</td>
-                      <td className="py-4 px-4 font-medium text-slate-700">{frequencyLabel(viewingQuote.frequency || 'pontual')}</td>
-                      <td className="py-4 px-4 font-bold text-[#0B192C] text-right">{Number(viewingQuote.subtotal || 0).toFixed(2)} €</td>
+                      <td data-label="Descrição do serviço" className="py-4 px-4 font-bold text-[#0B192C]">{viewingQuote.service_type}</td>
+                      <td data-label="Tipologia" className="py-4 px-4 font-medium text-slate-700">{viewingQuote.typology || 'T2'}</td>
+                      <td data-label="Frequência" className="py-4 px-4 font-medium text-slate-700">{frequencyLabel(viewingQuote.frequency || 'pontual')}</td>
+                      <td data-label="Valor base" className="py-4 px-4 font-bold text-[#0B192C] text-right">{Number(viewingQuote.subtotal || 0).toFixed(2)} €</td>
                     </tr>
                   </tbody>
                 </table>

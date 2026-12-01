@@ -1,7 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import Link from 'next/link'
+import { BarChart3, CalendarDays, Clock3 } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 
 type WorkRow = {
@@ -84,7 +85,7 @@ export default function WorkerHoursPage() {
   }, [rows])
 
   return (
-    <div className="min-h-screen bg-[#F3F6FA] text-[#0B192C]">
+    <div className="min-h-screen bg-[var(--background-light)] text-[var(--primary-navy)]">
       {/* Header Superior Moderno */}
       <header className="hidden">
         <div className="mx-auto flex max-w-[1550px] items-center justify-between px-6 py-4 lg:px-10">
@@ -134,37 +135,37 @@ export default function WorkerHoursPage() {
         </aside>
 
         {/* Conteúdo Principal */}
-        <main className="min-w-0 px-6 pb-28 pt-8 sm:px-10 lg:px-12 space-y-8">
+        <main className="mx-auto min-w-0 max-w-7xl space-y-6 px-4 pb-28 pt-6 sm:px-8 sm:pt-8 lg:space-y-8 lg:px-10">
           {/* Banner de Resumo Operacional */}
-          <section className="relative isolate overflow-hidden rounded-[32px] bg-[#0B192C] p-8 text-white shadow-2xl sm:p-10">
-            <div className="absolute -right-16 -top-28 -z-10 h-80 w-80 rounded-full bg-[#00D4FF]/15 blur-3xl pointer-events-none" />
+          <section className="relative isolate overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6 shadow-sm sm:p-8">
+            <div className="pointer-events-none absolute -right-16 -top-28 -z-10 h-80 w-80 rounded-full bg-cyan-100/70 blur-3xl" />
             
             <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
               <div>
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#00D4FF]/30 bg-[#00D4FF]/10 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-[#70E8FF]">
-                  <span className="h-2 w-2 rounded-full bg-[#00D4FF] animate-pulse" /> Registo de Ponto
+                <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--background-light)] px-3.5 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-cyan-800">
+                  <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--secondary-cyan)]" /> Registo de Ponto
                 </span>
-                <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-4xl">Horas Trabalhadas</h1>
-                <p className="mt-2 text-sm text-slate-300">Histórico de serviços concluídos{workerName ? ` · ${workerName}` : ''}</p>
+                <h1 className="mt-4 text-2xl font-black tracking-tight text-[var(--primary-navy)] sm:text-3xl">Horas Trabalhadas</h1>
+                <p className="mt-2 text-sm text-slate-600">Histórico de serviços concluídos{workerName ? ` · ${workerName}` : ''}</p>
               </div>
 
               {/* Seletor de Mês Moderno */}
               <label className="block">
-                <span className="mb-2 block text-[10px] font-black uppercase tracking-wider text-slate-400">Mês de referência</span>
+                <span className="mb-2 block text-[10px] font-black uppercase tracking-wider text-slate-600">Mês de referência</span>
                 <input
                   type="month"
                   value={month}
                   onChange={(event) => setMonth(event.target.value)}
-                  className="h-12 rounded-2xl border border-white/20 bg-white/10 px-4 text-xs font-bold text-white outline-none focus:border-[#00D4FF] focus:ring-2 focus:ring-[#00D4FF]/30 [color-scheme:dark] shadow-inner"
+                  className="h-12 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-4 text-sm font-bold text-[var(--primary-navy)] outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-700/20"
                 />
               </label>
             </div>
 
             {/* Cartões de Métricas */}
-            <div className="mt-8 grid gap-4 border-t border-white/10 pt-6 sm:grid-cols-3">
-              <Metric label="Total no mês" value={formatDuration(totals.minutes)} icon="⏱️" />
-              <Metric label="Média por dia trabalhado" value={formatDuration(totals.average)} icon="📊" />
-              <Metric label="Dias com serviço" value={String(totals.workDays)} icon="📅" />
+            <div className="mt-6 grid gap-3 border-t border-[var(--border-subtle)] pt-6 sm:grid-cols-3">
+              <Metric label="Total no mês" value={formatDuration(totals.minutes)} icon={<Clock3 className="h-5 w-5" aria-hidden="true" />} />
+              <Metric label="Média por dia trabalhado" value={formatDuration(totals.average)} icon={<BarChart3 className="h-5 w-5" aria-hidden="true" />} />
+              <Metric label="Dias com serviço" value={String(totals.workDays)} icon={<CalendarDays className="h-5 w-5" aria-hidden="true" />} />
             </div>
           </section>
 
@@ -172,14 +173,14 @@ export default function WorkerHoursPage() {
 
           <div className="flex items-end justify-between gap-3 pt-2">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.25em] text-[#00D4FF]">Registos</p>
-              <h2 className="mt-1 text-2xl font-black tracking-tight text-slate-900">Limpezas concluídas</h2>
+              <p className="text-[10px] font-black uppercase tracking-[0.25em] text-cyan-800">Registos</p>
+              <h2 className="mt-1 text-2xl font-black tracking-tight text-[var(--primary-navy)]">Limpezas concluídas</h2>
             </div>
-            <span className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-bold text-slate-700 shadow-xs">{rows.length} serviços</span>
+            <span className="rounded-full border border-[var(--border-subtle)] bg-[var(--surface)] px-4 py-1.5 text-xs font-bold text-slate-700 shadow-sm">{rows.length} serviços</span>
           </div>
 
           {/* Listagem (Mobile Cards / Desktop Table) */}
-          <section className="rounded-[32px] border border-slate-200/80 bg-white shadow-sm overflow-hidden p-2 sm:p-4">
+          <section className="overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-2 shadow-sm sm:p-4">
             {/* Vista Mobile (Cartões) */}
             <div className="space-y-3 md:hidden p-2">
               {loading ? (
@@ -191,7 +192,7 @@ export default function WorkerHoursPage() {
                 </div>
               ) : (
                 rows.map((row) => (
-                  <article key={row.id} className="rounded-2xl border border-slate-100 bg-slate-50/80 p-5 space-y-3">
+                  <article key={row.id} className="space-y-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--background-light)] p-5">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <h3 className="text-xs font-black text-slate-900">{row.service_type}</h3>
@@ -222,16 +223,16 @@ export default function WorkerHoursPage() {
                     <th className="px-6 py-4 text-right">Duração</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-semibold text-slate-700">
+                <tbody className="divide-y divide-[var(--border-subtle)] font-semibold text-slate-700">
                   {loading ? (
                     <tr><td colSpan={5} className="p-12 text-center text-slate-400 font-bold">A carregar horas...</td></tr>
                   ) : rows.length === 0 ? (
                     <tr><td colSpan={5} className="p-12 text-center text-slate-500">Sem serviços concluídos neste mês.</td></tr>
                   ) : (
                     rows.map((row) => (
-                      <tr key={row.id} className="hover:bg-slate-50/70 transition">
+                      <tr key={row.id} className="transition hover:bg-[var(--background-light)]">
                         <td className="px-6 py-4 capitalize text-slate-500">{dateLabel(row.completed_at ?? row.scheduled_date)}</td>
-                        <td className="px-6 py-4 font-black text-[#0B192C]">{row.service_type}</td>
+                        <td className="px-6 py-4 font-black text-[var(--primary-navy)]">{row.service_type}</td>
                         <td className="px-6 py-4 text-slate-600 font-mono">{timeLabel(row.started_at)}</td>
                         <td className="px-6 py-4 text-slate-600 font-mono">{timeLabel(row.completed_at)}</td>
                         <td className="px-6 py-4 text-right font-black text-emerald-700 font-mono text-sm">{formatDuration(minutesFor(row))}</td>
@@ -264,13 +265,13 @@ export default function WorkerHoursPage() {
   )
 }
 
-function Metric({ label, value, icon }: { label: string; value: string; icon: string }) {
+function Metric({ label, value, icon }: { label: string; value: string; icon: ReactNode }) {
   return (
-    <div className="flex items-center gap-4 bg-white/[0.05] backdrop-blur-md p-4 rounded-2xl border border-white/10 shadow-md">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#00D4FF] text-lg font-black">{icon}</span>
+    <div className="flex items-center gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 shadow-sm">
+      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-cyan-50 text-cyan-800">{icon}</span>
       <div className="min-w-0">
-        <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{label}</p>
-        <p className="mt-0.5 truncate text-lg font-black text-white">{value}</p>
+        <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">{label}</p>
+        <p className="mt-0.5 truncate text-lg font-black text-[var(--primary-navy)]">{value}</p>
       </div>
     </div>
   )

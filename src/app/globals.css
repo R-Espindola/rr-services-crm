@@ -68,17 +68,37 @@
   }
 }
 
-/* Paletas persistidas do Portal do Cliente. O tema padrão mantém as classes originais. */
+/* Paletas persistidas do Portal do Cliente. */
+#client-portal-root[data-client-theme="padrao"] {
+  --client-page: var(--background-light);
+  --client-surface: var(--surface);
+  --client-soft: var(--background-light);
+  --client-primary: var(--primary-navy);
+  --client-accent: var(--secondary-cyan);
+  --client-accent-text: #006F86;
+  --client-accent-soft: color-mix(in srgb, var(--secondary-cyan) 12%, var(--surface));
+  --client-text: var(--primary-navy);
+  --client-muted: color-mix(in srgb, var(--primary-navy) 65%, var(--surface));
+  --client-border: var(--border-subtle);
+  --client-hero-bg: var(--primary-navy);
+  --client-hero-text: var(--surface);
+  --client-hero-muted: color-mix(in srgb, var(--surface) 78%, var(--primary-navy));
+}
+
 #client-portal-root[data-client-theme="atlantico"] {
   --client-page: #F2F7F7;
   --client-surface: #FFFFFF;
   --client-soft: #E8F1F0;
   --client-primary: #123D4A;
   --client-accent: #2D8C88;
+  --client-accent-text: #216D69;
   --client-accent-soft: #E5F3F1;
   --client-text: #17343B;
   --client-muted: #5D7376;
   --client-border: #D6E5E3;
+  --client-hero-bg: #123D4A;
+  --client-hero-text: #FFFFFF;
+  --client-hero-muted: #D6E5E3;
 }
 
 #client-portal-root[data-client-theme="minimal"] {
@@ -87,10 +107,14 @@
   --client-soft: #E9EBEF;
   --client-primary: #323A46;
   --client-accent: #65758B;
+  --client-accent-text: #526276;
   --client-accent-soft: #E9EDF2;
   --client-text: #252C35;
   --client-muted: #68717E;
   --client-border: #D9DDE3;
+  --client-hero-bg: #323A46;
+  --client-hero-text: #FFFFFF;
+  --client-hero-muted: #E2E8F0;
 }
 
 #client-portal-root[data-client-theme="solar"] {
@@ -99,10 +123,14 @@
   --client-soft: #F4EADF;
   --client-primary: #783F2C;
   --client-accent: #D58C52;
+  --client-accent-text: #8A4F2C;
   --client-accent-soft: #F9EBDD;
   --client-text: #422D25;
   --client-muted: #806B5E;
   --client-border: #E9DCCE;
+  --client-hero-bg: #783F2C;
+  --client-hero-text: #FFFFFF;
+  --client-hero-muted: #F4EADF;
 }
 
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) {
@@ -110,7 +138,12 @@
   color: var(--client-text) !important;
 }
 
+#client-portal-root :focus-visible {
+  outline-color: var(--client-accent-text);
+}
+
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-[#F3F6FA]"],
+#client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-[#F4F7FB]"],
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-[#F5F7FA]"],
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-slate-50"],
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-slate-50/70"] {
@@ -126,6 +159,8 @@
 }
 
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-[#0B192C]"],
+#client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-[#061121]"],
+#client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-[#0B1B34]"],
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class*="bg-[#081426]"] {
   background-color: var(--client-primary) !important;
 }
@@ -156,9 +191,10 @@
 }
 
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="text-[#00D4FF]"],
+#client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="text-cyan-700"],
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="text-sky-700"],
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="text-sky-800"] {
-  color: var(--client-accent) !important;
+  color: var(--client-accent-text) !important;
 }
 
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-sky-50"],
@@ -177,4 +213,213 @@
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="text-slate-600"],
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="text-slate-700"] {
   color: var(--client-muted) !important;
+}
+
+#client-portal-root input:not([type="checkbox"]):not([type="radio"]),
+#client-portal-root select,
+#client-portal-root textarea {
+  min-height: 3rem;
+  border-color: var(--client-border);
+  border-radius: 0.75rem;
+  background-color: var(--client-surface);
+  color: var(--client-text);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+#client-portal-root textarea {
+  min-height: 7rem;
+  padding: 0.75rem;
+}
+
+#client-portal-root form label {
+  color: var(--client-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+#client-portal-root form button[type="submit"] {
+  min-height: 3rem;
+  border: 1px solid var(--client-primary);
+  border-radius: 0.75rem;
+  background-color: var(--client-primary);
+  color: var(--client-hero-text);
+  font-weight: 800;
+  transition: opacity 150ms ease;
+}
+
+#client-portal-root form button[type="submit"]:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+#client-portal-root input:not([type="checkbox"]):not([type="radio"]):focus,
+#client-portal-root select:focus,
+#client-portal-root textarea:focus {
+  border-color: var(--client-accent-text);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--client-accent-text) 24%, transparent);
+}
+
+#client-portal-root input[type="checkbox"],
+#client-portal-root input[type="radio"] {
+  accent-color: var(--client-primary);
+}
+
+#admin-shell {
+  background-color: var(--background-light);
+  color: var(--primary-navy);
+}
+
+#admin-shell input:not([type="checkbox"]):not([type="radio"]),
+#admin-shell select,
+#admin-shell textarea {
+  min-height: 3rem;
+  border-color: var(--border-subtle);
+  border-radius: 0.75rem;
+  background-color: var(--surface);
+  color: var(--primary-navy);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+#admin-shell textarea {
+  min-height: 7rem;
+  padding: 0.75rem;
+}
+
+#admin-shell form label {
+  color: color-mix(in srgb, var(--primary-navy) 78%, var(--surface));
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+#admin-shell form button[type="submit"] {
+  min-height: 3rem;
+  border: 1px solid var(--secondary-cyan);
+  border-radius: 0.75rem;
+  background-color: var(--secondary-cyan);
+  color: var(--primary-navy);
+  font-weight: 800;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+#admin-shell form button[type="submit"]:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--secondary-cyan) 82%, var(--primary-navy));
+  background-color: color-mix(in srgb, var(--secondary-cyan) 82%, var(--primary-navy));
+}
+
+#admin-shell input:not([type="checkbox"]):not([type="radio"]):focus,
+#admin-shell select:focus,
+#admin-shell textarea:focus {
+  border-color: var(--secondary-cyan);
+  outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--secondary-cyan) 22%, transparent);
+}
+
+#admin-shell input[type="checkbox"],
+#admin-shell input[type="radio"] {
+  accent-color: var(--primary-navy);
+}
+
+#admin-shell table {
+  background-color: var(--surface);
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+#admin-shell table thead {
+  background-color: color-mix(in srgb, var(--background-light) 75%, var(--surface));
+}
+
+#admin-shell table th {
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--primary-navy);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 0.875rem 1rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+#admin-shell table td {
+  border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 72%, var(--surface));
+  padding: 0.875rem 1rem;
+  vertical-align: middle;
+}
+
+#admin-shell table tbody tr {
+  transition: background-color 150ms ease;
+}
+
+#admin-shell table tbody tr:hover {
+  background-color: color-mix(in srgb, var(--background-light) 65%, var(--surface));
+}
+
+#admin-shell [role="alert"] {
+  border-radius: 1rem;
+}
+
+#admin-shell [data-admin-status] {
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  #admin-shell table[data-admin-mobile-cards] {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  #admin-shell table[data-admin-mobile-cards] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  #admin-shell table[data-admin-mobile-cards] tbody {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  #admin-shell table[data-admin-mobile-cards] tbody tr {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--border-subtle);
+    border-radius: 1rem;
+    background: var(--surface);
+    padding: 0 0.75rem;
+  }
+
+  #admin-shell table[data-admin-mobile-cards] tbody td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(6.5rem, 0.75fr) minmax(0, 1.25fr);
+    align-items: start;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 0.75rem 0.25rem;
+    text-align: left;
+  }
+
+  #admin-shell table[data-admin-mobile-cards] tbody td[data-label]::before {
+    content: attr(data-label);
+    color: color-mix(in srgb, var(--primary-navy) 65%, var(--surface));
+    font-size: 0.625rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1.4;
+    text-transform: uppercase;
+  }
+
+  #admin-shell table[data-admin-mobile-cards] tbody td[colspan] {
+    display: block;
+    border: 0;
+    padding: 1.5rem 0.25rem;
+    text-align: center;
+  }
+
+  #admin-shell table[data-admin-mobile-cards] tbody td:last-child {
+    border-bottom: 0;
+  }
 }

@@ -19,7 +19,14 @@ export interface Client {
 }
 
 type AccessCredentials = { clientId: string; phone: string; loginEmail: string; password: string }
-type ClientOrder = { id: string; service_type: string; total_amount: number | string }
+type ClientOrder = {
+  id: string
+  service_type: string
+  scheduled_date: string
+  total_amount: number | string | null
+  status: string
+  payment_status: string | null
+}
 
 export default function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([])
@@ -53,7 +60,10 @@ export default function ClientsPage() {
 
   async function fetchClients() {
     setLoading(true)
-    const { data, error } = await supabase.from('clients').select('*').order('name', { ascending: true })
+    const { data, error } = await supabase
+      .from('clients')
+      .select('id, name, phone, email, address, floor_details, notes, source_channel, auth_user_id, latitude, longitude, payment_terms')
+      .order('name', { ascending: true })
     if (!error && data) setClients(data as Client[])
     setLoading(false)
   }
@@ -62,7 +72,11 @@ export default function ClientsPage() {
     setAccessCredentials(null)
     setAccessFeedback('')
     setViewingClient(client)
-    const { data } = await supabase.from('orders').select('id, service_type, total_amount').eq('client_id', client.id)
+    const { data } = await supabase
+      .from('orders')
+      .select('id, service_type, scheduled_date, total_amount, status, payment_status')
+      .eq('client_id', client.id)
+      .order('scheduled_date', { ascending: false })
     if (data) setClientOrders(data as ClientOrder[])
   }
 
@@ -603,10 +617,21 @@ export default function ClientsPage() {
               {clientOrders.length === 0 ? (
                 <p className="text-slate-400 italic">Sem intervenções associadas.</p>
               ) : (
-                clientOrders.map(o => (
-                  <div key={o.id} className="flex justify-between border-b pb-1">
-                    <span>{o.service_type}</span>
-                    <span className="font-bold">{Number(o.total_amount).toFixed(2)} €</span>
+                clientOrders.map(order => (
+                  <div key={order.id} className="flex flex-col gap-2 border-b py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-800">{order.service_type}</p>
+                      <p className="mt-1 text-[11px] text-slate-500">
+                        {Number.isNaN(new Date(order.scheduled_date).getTime())
+                          ? '—'
+                          : new Date(order.scheduled_date).toLocaleDateString('pt-PT')}
+                        {' · '}Estado: {order.status || '—'}
+                        {' · '}Pagamento: {order.payment_status === 'paid' ? 'Pago' : order.payment_status === 'pending' ? 'Pendente' : '—'}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-bold tabular-nums">
+                      {order.total_amount == null ? '—' : `${Number(order.total_amount).toFixed(2)} €`}
+                    </span>
                   </div>
                 ))
               )}

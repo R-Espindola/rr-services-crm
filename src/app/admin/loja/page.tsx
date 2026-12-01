@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
+import AdminStatusBadge from '@/app/admin/AdminStatusBadge'
 
 export interface Product {
   id: string
@@ -45,7 +47,7 @@ export default function StoreAdminPage() {
     setLoading(true)
     const { data, error } = await supabase
       .from('products')
-      .select('*')
+      .select('id, name, description, category, price, cost_price, stock_quantity, min_stock_alert, is_available, image_url')
       .order('name', { ascending: true })
 
     if (!error && data) {
@@ -143,21 +145,26 @@ export default function StoreAdminPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => {
-            closeModal()
-            setShowAddModal(true)
-          }}
-          className="bg-[#0B192C] hover:bg-slate-800 text-white font-bold px-6 py-3.5 sm:py-3 rounded-xl shadow transition cursor-pointer flex items-center justify-center gap-2 border border-slate-700 text-xs sm:text-sm text-center"
-        >
-          <span>+ Adicionar Novo Produto</span>
-        </button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Link href="/admin/loja/pedidos" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50">
+            Pedidos da loja
+          </Link>
+          <button
+            onClick={() => {
+              closeModal()
+              setShowAddModal(true)
+            }}
+            className="bg-[#0B192C] hover:bg-slate-800 text-white font-bold px-6 py-3.5 sm:py-3 rounded-xl shadow transition cursor-pointer flex items-center justify-center gap-2 border border-slate-700 text-xs sm:text-sm text-center"
+          >
+            <span>+ Adicionar Novo Produto</span>
+          </button>
+        </div>
       </div>
 
       {/* TABELA DE PRODUTOS */}
       <div className="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[750px]">
+          <table data-admin-mobile-cards aria-label="Produtos e stock" className="w-full text-left border-collapse min-w-[750px]">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
                 <th className="py-4 px-6">Produto</th>
@@ -185,7 +192,7 @@ export default function StoreAdminPage() {
                   const isLowStock = prod.stock_quantity <= prod.min_stock_alert
                   return (
                     <tr key={prod.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-4 px-6 font-bold text-[#0B192C] flex items-center gap-3">
+                      <td data-label="Produto" className="py-4 px-6 font-bold text-[#0B192C] flex items-center gap-3">
                         <div className="relative w-10 h-10 bg-slate-100 rounded-xl flex items-center justify-center text-lg overflow-hidden border border-slate-200 flex-shrink-0">
                           {prod.image_url ? (
                             <Image src={prod.image_url} alt={prod.name} fill unoptimized sizes="40px" className="object-cover" />
@@ -198,24 +205,20 @@ export default function StoreAdminPage() {
                           <div className="text-xs font-normal text-slate-400 line-clamp-1">{prod.description}</div>
                         </div>
                       </td>
-                      <td className="py-4 px-6 text-slate-600 font-medium text-xs">{prod.category}</td>
-                      <td className="py-4 px-6 font-extrabold text-[#0B192C]">{Number(prod.price).toFixed(2)} €</td>
-                      <td className="py-4 px-6 text-slate-500 text-xs">{Number(prod.cost_price || 0).toFixed(2)} €</td>
-                      <td className="py-4 px-6">
+                      <td data-label="Categoria" className="py-4 px-6 text-slate-600 font-medium text-xs">{prod.category}</td>
+                      <td data-label="Preço de venda" className="py-4 px-6 font-extrabold text-[#0B192C]">{Number(prod.price).toFixed(2)} €</td>
+                      <td data-label="Custo" className="py-4 px-6 text-slate-500 text-xs">{Number(prod.cost_price || 0).toFixed(2)} €</td>
+                      <td data-label="Stock" className="py-4 px-6">
                         <span className={`px-3 py-1 rounded-full text-xs font-bold inline-block ${
                           isLowStock ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                         }`}>
                           {prod.stock_quantity} un {isLowStock && '⚠️ Baixo'}
                         </span>
                       </td>
-                      <td className="py-4 px-6">
-                        <span className={`text-xs font-bold px-2.5 py-1 rounded-lg inline-block ${
-                          prod.is_available ? 'bg-sky-50 text-sky-700' : 'bg-slate-100 text-slate-500'
-                        }`}>
-                          {prod.is_available ? 'Disponível' : 'Indisponível'}
-                        </span>
+                      <td data-label="Estado" className="py-4 px-6">
+                        <AdminStatusBadge status={prod.is_available ? 'active' : 'inactive'} label={prod.is_available ? 'Disponível' : 'Indisponível'} />
                       </td>
-                      <td className="py-4 px-6 text-right">
+                      <td data-label="Ações" className="py-4 px-6 text-right">
                         <div className="flex justify-end gap-2">
                           <button
                             onClick={() => handleOpenEdit(prod)}
