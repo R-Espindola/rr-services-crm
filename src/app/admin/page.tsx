@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { financeDateToUtcIso, financeMonthRange, financeToday } from '@/lib/finance/dates';
 import { Activity, ArrowUpRight, CalendarDays, CheckCircle2, CircleAlert, Clock3, FileText, PackagePlus, Plus, Receipt, TrendingUp, UserPlus, Users } from 'lucide-react';
+import AdminStatusBadge from '@/app/admin/AdminStatusBadge';
 
 interface Metric { titulo: string; valor: string | number; sub: string; link: string; icone: string; }
 interface Order {
@@ -113,34 +114,202 @@ export default function AdminDashboard() {
   const statusTone = (status: string) => status === 'completed' ? 'border-l-emerald-400' : status === 'cancelled' ? 'border-l-rose-400' : status === 'en_route' ? 'border-l-cyan-400' : status === 'in_progress' ? 'border-l-blue-500' : 'border-l-amber-400';
   const initials = (name?: string) => name?.split(' ').filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '';
   const operationalCards = [
-    { icon: CalendarDays, label: 'SERVIÇOS HOJE', metric: 'SERVIÇOS HOJE', href: '/admin/servicos', tone: 'text-cyan-500' },
-    { icon: CheckCircle2, label: 'SERVIÇOS CONCLUÍDOS', metric: 'SERVIÇOS CONCLUÍDOS', href: '/admin/servicos', tone: 'text-emerald-500' },
-    { icon: Users, label: 'CLIENTES ATIVOS', metric: 'CLIENTES', href: '/admin/clientes', tone: 'text-blue-500' },
-    { icon: FileText, label: 'ORÇAMENTOS PENDENTES', metric: 'ORÇAMENTOS PENDENTES', href: '/admin/orcamentos', tone: 'text-violet-500' },
+    { icon: CalendarDays, label: 'SERVIÇOS HOJE', metric: 'SERVIÇOS HOJE', href: '/admin/servicos' },
+    { icon: CheckCircle2, label: 'SERVIÇOS CONCLUÍDOS', metric: 'SERVIÇOS CONCLUÍDOS', href: '/admin/servicos' },
+    { icon: Users, label: 'CLIENTES', metric: 'CLIENTES', href: '/admin/clientes' },
+    { icon: FileText, label: 'ORÇAMENTOS PENDENTES', metric: 'ORÇAMENTOS PENDENTES', href: '/admin/orcamentos' },
   ];
 
   return (
-    <div className="min-w-0 space-y-5 pb-12 sm:space-y-7">
-      {dashboardError && <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-center text-xs font-bold text-rose-800 shadow-sm">{dashboardError}</div>}
+    <div className="min-w-0 space-y-6 pb-12 sm:space-y-8">
+      {dashboardError && (
+        <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm font-semibold text-rose-800 shadow-sm">
+          {dashboardError}
+        </div>
+      )}
 
-      <section className="relative isolate overflow-hidden rounded-[28px] border border-cyan-400/20 bg-[#061121] p-5 text-white shadow-[0_24px_60px_rgba(6,17,33,0.16)] sm:p-8 lg:p-10">
-        <div className="pointer-events-none absolute -right-28 -top-36 -z-10 h-[30rem] w-[30rem] rounded-full bg-[radial-gradient(circle,rgba(0,212,255,0.22),transparent_65%)] blur-2xl" />
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(330px,0.8fr)] lg:items-center">
-          <div><span className="inline-flex items-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-300/10 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-cyan-200"><span className="h-1.5 w-1.5 animate-pulse rounded-full bg-cyan-300" /> Operação em tempo real</span><h1 className="mt-5 max-w-xl text-3xl font-black tracking-[-0.04em] text-white sm:text-4xl">Bom dia. Aqui está o pulso da R&R.</h1><p className="mt-3 max-w-lg text-sm leading-6 text-slate-300">Resumo operacional, financeiro e comercial num único centro de comando.</p><div className="mt-7 max-w-xl"><div className="mb-2 flex items-center justify-between text-xs font-bold"><span className="text-slate-300">Progresso do dia</span><span className="tabular-nums text-cyan-200">{concluidasHoje} de {totalHoje} concluídos · {progressoHoje}%</span></div><div className="h-2 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-gradient-to-r from-cyan-400 to-blue-400 transition-all duration-700" style={{ width: `${progressoHoje}%` }} /></div></div></div>
-          <div className="grid grid-cols-2 gap-3"><Link href="/admin/servicos" className="col-span-2 flex min-h-14 items-center justify-between rounded-2xl bg-[#00D4FF] px-4 text-sm font-black text-[#061121] shadow-lg shadow-cyan-500/20 transition-all hover:-translate-y-0.5 hover:bg-cyan-300"><span className="flex items-center gap-2"><Plus className="h-4 w-4" /> Agendar Limpeza</span><ArrowUpRight className="h-4 w-4" /></Link><Link href="/admin/clientes" className="flex min-h-14 items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.07] px-3 text-xs font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-white/15"><UserPlus className="h-4 w-4 text-cyan-300" /> Novo Cliente</Link><Link href="/admin/orcamentos" className="flex min-h-14 items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.07] px-3 text-xs font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-white/15"><Receipt className="h-4 w-4 text-cyan-300" /> Criar Orçamento</Link><Link href="/admin/loja" className="col-span-2 flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-xs font-bold text-slate-200 transition-all hover:-translate-y-0.5 hover:bg-white/10"><PackagePlus className="h-4 w-4 text-cyan-300" /> Produto / Stock</Link></div>
+      <section className="relative isolate overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-sm sm:p-8 lg:p-9">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-[var(--secondary-cyan)] opacity-[0.08] blur-3xl" />
+        <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(19rem,0.78fr)] xl:items-center">
+          <div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--background-light)] px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-[var(--primary-navy)]">
+              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[var(--secondary-cyan)]" />
+              Operação
+            </span>
+            <h2 className="mt-5 max-w-xl text-3xl font-black tracking-tight text-[var(--primary-navy)] sm:text-4xl">
+              Bom dia. Aqui está o pulso da R&amp;R.
+            </h2>
+            <p className="mt-3 max-w-lg text-sm leading-6 text-slate-600">
+              Resumo operacional, financeiro e comercial num único centro de comando.
+            </p>
+            <div className="mt-7 max-w-xl">
+              <div className="mb-2 flex items-center justify-between gap-3 text-xs font-bold">
+                <span className="text-slate-600">Progresso do dia</span>
+                <span className="tabular-nums text-[var(--primary-navy)]">{concluidasHoje} de {totalHoje} concluídos · {progressoHoje}%</span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-[var(--background-light)]">
+                <div className="h-full rounded-full bg-[var(--secondary-cyan)] transition-all duration-700" style={{ width: `${progressoHoje}%` }} />
+              </div>
+            </div>
+          </div>
+          <div>
+            <h2 className="mb-3 text-xs font-black uppercase tracking-[0.16em] text-slate-500">Atalhos rápidos</h2>
+            <div className="grid grid-cols-2 gap-3">
+              <Link href="/admin/servicos" className="col-span-2 flex min-h-14 items-center justify-between rounded-xl bg-[var(--secondary-cyan)] px-4 text-sm font-extrabold text-[var(--primary-navy)] shadow-sm transition hover:-translate-y-0.5 hover:brightness-95">
+                <span className="flex items-center gap-2"><Plus aria-hidden="true" className="h-4 w-4" /> Agendar Limpeza</span>
+                <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+              <Link href="/admin/clientes" className="flex min-h-14 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--primary-navy)] transition hover:border-[var(--secondary-cyan)] hover:bg-[var(--background-light)]">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--background-light)]"><UserPlus aria-hidden="true" className="h-4 w-4" /></span> Novo Cliente
+              </Link>
+              <Link href="/admin/orcamentos" className="flex min-h-14 items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--primary-navy)] transition hover:border-[var(--secondary-cyan)] hover:bg-[var(--background-light)]">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[var(--background-light)]"><Receipt aria-hidden="true" className="h-4 w-4" /></span> Criar Orçamento
+              </Link>
+              <Link href="/admin/loja" className="col-span-2 flex min-h-12 items-center justify-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-3 text-xs font-bold text-[var(--primary-navy)] transition hover:border-[var(--secondary-cyan)] hover:bg-[var(--background-light)]">
+                <PackagePlus aria-hidden="true" className="h-4 w-4" /> Produto / Stock
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
-        <Link href="/admin/financas" className="group relative overflow-hidden rounded-2xl bg-[#0B1B34] p-5 text-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-xl xl:col-span-4"><TrendingUp className="absolute right-5 top-5 h-6 w-6 text-cyan-300" /><p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Faturação (mês)</p><p className="mt-4 tabular-nums text-3xl font-extrabold tracking-tight">{metricasLoading ? '—' : metricByTitle('FATURAÇÃO (MÊS)')}</p><p className="mt-2 text-xs font-bold text-cyan-200">Serviços concluídos e pagos <ArrowUpRight className="ml-1 inline h-3 w-3 transition-transform group-hover:translate-x-0.5" /></p><div className="mt-5 h-1.5 rounded-full bg-white/10"><div className="h-full w-2/3 rounded-full bg-cyan-400" /></div></Link>
-        <Link href="/admin/financas" className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-white to-amber-50/50 p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg xl:col-span-3"><Clock3 className="h-6 w-6 text-amber-500" /><p className="mt-4 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">Valores pendentes</p><p className="mt-2 tabular-nums text-2xl font-bold text-[#0B1B34]">{metricasLoading ? '—' : metricByTitle('VALORES PENDENTES')}</p><p className="mt-1 text-xs font-bold text-amber-700">Pagamento pendente</p></Link>
-        <div className="grid grid-cols-2 gap-3 xl:col-span-5">{operationalCards.map(({ icon: Icon, label, metric, href, tone }) => <Link key={label} href={href} className="group rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-cyan-200 hover:shadow-lg"><Icon className={`h-5 w-5 ${tone}`} /><p className="mt-3 text-[9px] font-black uppercase tracking-[0.12em] text-slate-400">{label}</p><p className="mt-1 tabular-nums text-xl font-extrabold text-[#0B1B34]">{metricasLoading ? '—' : metricByTitle(metric)}</p></Link>)}</div>
+      <section aria-label="Indicadores" className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <Link href="/admin/financas" className="group flex min-h-40 flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--secondary-cyan)] hover:shadow-md">
+          <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--background-light)] text-[var(--primary-navy)]"><TrendingUp aria-hidden="true" className="h-5 w-5" /></span>
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Faturação (mês)</p>
+            <p className="mt-1 tabular-nums text-3xl font-extrabold tracking-tight text-[var(--primary-navy)]">{metricasLoading ? '—' : metricByTitle('FATURAÇÃO (MÊS)')}</p>
+            <p className="mt-1 text-xs font-semibold text-slate-600">Serviços concluídos e pagos</p>
+          </div>
+        </Link>
+        <Link href="/admin/financas" className="group flex min-h-40 flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--secondary-cyan)] hover:shadow-md">
+          <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--background-light)] text-[var(--primary-navy)]"><Clock3 aria-hidden="true" className="h-5 w-5" /></span>
+          <div>
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">Valores pendentes</p>
+            <p className="mt-1 tabular-nums text-3xl font-extrabold tracking-tight text-[var(--primary-navy)]">{metricasLoading ? '—' : metricByTitle('VALORES PENDENTES')}</p>
+            <p className="mt-1 text-xs font-semibold text-slate-600">Ordens com pagamento pendente</p>
+          </div>
+        </Link>
+        {operationalCards.map(({ icon: Icon, label, metric, href }) => (
+          <Link key={label} href={href} className="group flex min-h-40 flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--secondary-cyan)] hover:shadow-md">
+            <span className="grid h-11 w-11 place-items-center rounded-full bg-[var(--background-light)] text-[var(--primary-navy)]"><Icon aria-hidden="true" className="h-5 w-5" /></span>
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-500">{label}</p>
+              <p className="mt-1 tabular-nums text-3xl font-extrabold tracking-tight text-[var(--primary-navy)]">{metricasLoading ? '—' : metricByTitle(metric)}</p>
+            </div>
+          </Link>
+        ))}
       </section>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 xl:col-span-7"><div className="flex flex-col gap-4 border-b border-slate-100 pb-5"><div className="flex items-center justify-between gap-3"><div><div className="flex items-center gap-2"><Activity className="h-5 w-5 text-cyan-500" /><h2 className="text-base font-black text-[#0B1B34]">Agenda de hoje</h2></div><p className="mt-1 text-xs text-slate-500"><span className="tabular-nums font-bold text-slate-700">{totalHoje}</span> serviços planeados para hoje</p></div><Link href="/admin/servicos" className="text-xs font-black text-[#0B1B34] transition hover:text-cyan-600">Ver agenda <ArrowUpRight className="ml-1 inline h-3 w-3" /></Link></div><div className="flex gap-1.5 overflow-x-auto pb-1">{[['todos', 'Todas'], ['pending', 'Pendentes'], ['confirmed', 'Confirmadas'], ['en_route', 'A caminho'], ['in_progress', 'Em Execução'], ['completed', 'Concluídas']].map(([key, label]) => <button key={key} type="button" onClick={() => setFiltroEstadoHoje(key)} className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-black transition ${filtroEstadoHoje === key ? 'bg-[#0B1B34] text-white' : 'bg-slate-50 text-slate-500 hover:bg-slate-100'}`}>{label}</button>)}</div></div>{intervencoesHoje.length === 0 ? <div className="py-14 text-center text-xs font-bold text-slate-400">Nenhuma intervenção agendada para hoje.</div> : intervencoesFiltradas.length === 0 ? <div className="py-14 text-center text-xs font-bold text-slate-400">Nenhum serviço encontrado com este filtro.</div> : <div className="mt-5 space-y-4">{intervencoesFiltradas.map((intervencao, index) => <div key={intervencao.id} className="grid grid-cols-[54px_1fr] gap-3"><div className="relative pt-2 text-right"><p className="tabular-nums text-sm font-black text-slate-900">{new Date(intervencao.scheduled_date).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}</p>{index < intervencoesFiltradas.length - 1 && <span className="absolute right-[-19px] top-9 h-[calc(100%+1rem)] w-px bg-slate-200" />}</div><div className={`rounded-xl border border-slate-200 border-l-4 ${statusTone(intervencao.status)} bg-slate-50/60 p-4 transition hover:bg-white hover:shadow-md`}><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-black text-[#0B1B34]">{intervencao.clients?.name || 'Cliente'}</p><p className="mt-1 truncate text-xs font-medium text-slate-500">{intervencao.service_type}</p></div><span className="shrink-0 tabular-nums rounded-lg bg-white px-2.5 py-1 text-xs font-black text-[#0B1B34] shadow-sm">{formatarPreco(intervencao.total_amount)}</span></div><div className="mt-3 flex flex-wrap items-center justify-between gap-2"><span className="text-[10px] font-black uppercase tracking-wider text-slate-500">{statusLabel(intervencao.status)}</span>{intervencao.worker_profiles?.display_name ? <span className="flex items-center gap-2 text-[11px] font-bold text-slate-600"><span className="grid h-6 w-6 place-items-center rounded-full bg-[#0B1B34] text-[9px] text-cyan-200">{initials(intervencao.worker_profiles.display_name)}</span>{intervencao.worker_profiles.display_name}</span> : <span className="flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-black text-amber-800"><CircleAlert className="h-3 w-3" /> Sem funcionário</span>}</div></div></div>)}</div>}</section>
+        <section aria-labelledby="admin-today-heading" className="min-w-0 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 shadow-sm sm:p-6 xl:col-span-7">
+          <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Activity aria-hidden="true" className="h-5 w-5 text-[var(--primary-navy)]" />
+                  <h2 id="admin-today-heading" className="text-base font-black text-[var(--primary-navy)]">Agenda de hoje</h2>
+                </div>
+                <p className="mt-1 text-xs text-slate-600"><span className="tabular-nums font-bold text-[var(--primary-navy)]">{totalHoje}</span> serviços planeados para hoje</p>
+              </div>
+              <Link href="/admin/servicos" className="shrink-0 text-xs font-black text-[var(--primary-navy)] transition hover:text-slate-600">
+                Ver agenda <ArrowUpRight aria-hidden="true" className="ml-1 inline h-3 w-3" />
+              </Link>
+            </div>
+            <div className="flex gap-1.5 overflow-x-auto pb-1">
+              {[
+                ['todos', 'Todas'],
+                ['pending', 'Pendentes'],
+                ['confirmed', 'Confirmadas'],
+                ['en_route', 'A caminho'],
+                ['in_progress', 'Em Execução'],
+                ['completed', 'Concluídas'],
+              ].map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setFiltroEstadoHoje(key)}
+                  aria-pressed={filtroEstadoHoje === key}
+                  className={`min-h-9 shrink-0 rounded-full px-3 text-[11px] font-bold transition ${filtroEstadoHoje === key ? 'bg-[var(--primary-navy)] text-white' : 'bg-[var(--background-light)] text-slate-600 hover:bg-slate-200'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-        <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6 xl:col-span-5"><div className="flex items-center justify-between border-b border-slate-100 pb-5"><div><div className="flex items-center gap-2"><Activity className="h-5 w-5 text-violet-500" /><h2 className="text-base font-black text-[#0B1B34]">Atividade recente</h2></div><p className="mt-1 text-xs text-slate-500">O que mudou no sistema</p></div><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-black text-slate-500">LIVE</span></div>{ultimosRegistos.length === 0 ? <div className="py-14 text-center text-xs font-bold text-slate-400">Sem registos recentes.</div> : <div className="mt-2 divide-y divide-slate-100">{ultimosRegistos.map((registo, index) => <div key={`${registo.tipo}-${index}`} className="group flex items-start gap-3 py-4 transition hover:px-2"><span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl ${registo.tipo === 'Cliente' ? 'bg-emerald-50 text-emerald-600' : 'bg-cyan-50 text-cyan-600'}`}>{registo.tipo === 'Cliente' ? <Users className="h-4 w-4" /> : <Receipt className="h-4 w-4" />}</span><div className="min-w-0 flex-1"><p className="text-[10px] font-black uppercase tracking-wider text-slate-400">{registo.tipo}</p><p className="mt-1 truncate text-xs font-bold text-slate-800">{registo.descricao}</p></div><time className="shrink-0 tabular-nums text-[10px] font-semibold text-slate-400">{new Date(registo.data).toLocaleDateString('pt-PT')}</time></div>)}</div>}</section>
+          {intervencoesHoje.length === 0 ? (
+            <div role="status" className="py-14 text-center text-sm font-medium text-slate-500">Nenhuma intervenção agendada para hoje.</div>
+          ) : intervencoesFiltradas.length === 0 ? (
+            <div role="status" className="py-14 text-center text-sm font-medium text-slate-500">Nenhum serviço encontrado com este filtro.</div>
+          ) : (
+            <div className="mt-5 space-y-3">
+              {intervencoesFiltradas.map((intervencao, index) => (
+                <div key={intervencao.id} className="grid grid-cols-[3.5rem_minmax(0,1fr)] gap-3 sm:grid-cols-[4rem_minmax(0,1fr)]">
+                  <div className="relative pt-3 text-right">
+                    <p className="tabular-nums text-sm font-extrabold text-[var(--primary-navy)]">
+                      {new Date(intervencao.scheduled_date).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                    {index < intervencoesFiltradas.length - 1 && <span aria-hidden="true" className="absolute right-[-19px] top-10 h-[calc(100%+0.75rem)] w-px bg-[var(--border-subtle)]" />}
+                  </div>
+                  <div className={`rounded-xl border border-[var(--border-subtle)] border-l-4 ${statusTone(intervencao.status)} bg-[var(--background-light)]/70 p-4 transition hover:bg-[var(--surface)] hover:shadow-sm`}>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-[var(--primary-navy)]">{intervencao.clients?.name || 'Cliente'}</p>
+                        <p className="mt-1 truncate text-xs text-slate-600">{intervencao.service_type}</p>
+                      </div>
+                      <span className="shrink-0 rounded-lg bg-[var(--surface)] px-2.5 py-1 text-xs font-extrabold tabular-nums text-[var(--primary-navy)]">{formatarPreco(intervencao.total_amount)}</span>
+                    </div>
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                      <AdminStatusBadge status={intervencao.status} label={statusLabel(intervencao.status)} />
+                      {intervencao.worker_profiles?.display_name ? (
+                        <span className="flex items-center gap-2 text-[11px] font-semibold text-slate-700">
+                          <span className="grid h-7 w-7 place-items-center rounded-full bg-[var(--primary-navy)] text-[9px] font-bold text-white">{initials(intervencao.worker_profiles.display_name)}</span>
+                          {intervencao.worker_profiles.display_name}
+                        </span>
+                      ) : (
+                        <span className="flex items-center gap-1.5 rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-900">
+                          <CircleAlert aria-hidden="true" className="h-3 w-3" /> Sem funcionário
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section aria-labelledby="admin-activity-heading" className="min-w-0 rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface)] p-4 shadow-sm sm:p-6 xl:col-span-5">
+          <div className="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] pb-5">
+            <div>
+              <div className="flex items-center gap-2">
+                <Activity aria-hidden="true" className="h-5 w-5 text-[var(--primary-navy)]" />
+                <h2 id="admin-activity-heading" className="text-base font-black text-[var(--primary-navy)]">Atividade recente</h2>
+              </div>
+              <p className="mt-1 text-xs text-slate-600">O que mudou no sistema</p>
+            </div>
+            <span className="rounded-full bg-[var(--background-light)] px-2.5 py-1 text-[10px] font-bold text-slate-600">RECENTE</span>
+          </div>
+          {ultimosRegistos.length === 0 ? (
+            <div role="status" className="py-14 text-center text-sm font-medium text-slate-500">Sem registos recentes.</div>
+          ) : (
+            <div className="mt-2 divide-y divide-[var(--border-subtle)]">
+              {ultimosRegistos.map((registo, index) => (
+                <div key={`${registo.tipo}-${index}`} className="group flex items-start gap-3 py-4 transition hover:px-1">
+                  <span className="mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--background-light)] text-[var(--primary-navy)]">
+                    {registo.tipo === 'Cliente' ? <Users aria-hidden="true" className="h-4 w-4" /> : <Receipt aria-hidden="true" className="h-4 w-4" />}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">{registo.tipo}</p>
+                    <p className="mt-1 truncate text-xs font-semibold text-[var(--primary-navy)]">{registo.descricao}</p>
+                  </div>
+                  <time className="shrink-0 tabular-nums text-[10px] font-medium text-slate-500">{new Date(registo.data).toLocaleDateString('pt-PT')}</time>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

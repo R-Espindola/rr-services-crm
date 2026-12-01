@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { getAdminSession } from '@/lib/admin-auth'
+import AdminStatusBadge from '@/app/admin/AdminStatusBadge'
 
 const PAGE_SIZE = 50
 const currency = new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' })
@@ -77,7 +78,7 @@ export default async function ExtraRequestsPage({ searchParams }: { searchParams
           <p className="p-8 text-center text-sm text-slate-500">Não existem pedidos pendentes de extras.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table data-admin-mobile-cards aria-label="Pedidos pendentes de extras" className="w-full min-w-[720px] text-left text-sm">
               <thead className="bg-slate-50 text-xs font-bold uppercase tracking-wide text-slate-500">
                 <tr>
                   <th scope="col" className="px-4 py-3 sm:px-6">Cliente</th>
@@ -91,16 +92,16 @@ export default async function ExtraRequestsPage({ searchParams }: { searchParams
               <tbody className="divide-y divide-slate-100">
                 {rows.map((order) => (
                   <tr key={order.id}>
-                    <td className="px-4 py-4 font-semibold text-slate-800 sm:px-6">
+                    <td data-label="Cliente" className="px-4 py-4 font-semibold text-slate-800 sm:px-6">
                       {clientsResult.error ? '—' : clients.get(order.client_id) || '—'}
                     </td>
-                    <td className="px-4 py-4 text-slate-700">{order.service_type.replace(/^Extra:\s*/i, '') || '—'}</td>
-                    <td className="px-4 py-4 text-slate-600">
+                    <td data-label="Serviço" className="px-4 py-4 text-slate-700">{order.service_type.replace(/^Extra:\s*/i, '') || '—'}</td>
+                    <td data-label="Data" className="px-4 py-4 text-slate-600">
                       {!Number.isNaN(new Date(order.scheduled_date).getTime()) ? dateTime.format(new Date(order.scheduled_date)) : '—'}
                     </td>
-                    <td className="px-4 py-4 text-slate-700">{order.status === 'pending' ? 'Pendente' : order.status || '—'}</td>
-                    <td className="px-4 py-4 tabular-nums font-bold text-[#0B192C]">{order.total_amount == null ? '—' : currency.format(Number(order.total_amount))}</td>
-                    <td className="px-4 py-4 text-xs font-semibold text-slate-500">Ação em breve</td>
+                    <td data-label="Estado" className="px-4 py-4 text-slate-700"><AdminStatusBadge status={order.status} label={order.status === 'pending' ? 'Pendente' : order.status || '—'} /></td>
+                    <td data-label="Valor" className="px-4 py-4 tabular-nums font-bold text-[#0B192C]">{order.total_amount == null ? '—' : currency.format(Number(order.total_amount))}</td>
+                    <td data-label="Ação" className="px-4 py-4 text-xs font-semibold text-slate-500">Ação em breve</td>
                   </tr>
                 ))}
               </tbody>

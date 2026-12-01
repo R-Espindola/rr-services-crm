@@ -791,7 +791,7 @@ export default function AgendaPage() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Pagamento</label>
-                  <select value={order.payment_status || 'pending'} onChange={(e) => handlePaymentStatusChange(order.id, e.target.value)} aria-label="Estado do pagamento" disabled={order.status === 'cancelled'} className="w-full rounded-xl border border-slate-200 bg-slate-50 p-2 text-xs font-semibold disabled:cursor-not-allowed disabled:text-slate-400">
+                  <select value={order.payment_status || 'pending'} onChange={(e) => handlePaymentStatusChange(order.id, e.target.value)} aria-label="Estado do pagamento" disabled={order.status === 'cancelled'} className={`w-full rounded-xl border p-2 text-xs font-semibold disabled:cursor-not-allowed disabled:text-slate-400 ${order.payment_status === 'paid' ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
                     <option value="pending">⏳ Falta Pagar</option>
                     <option value="paid">✅ Pago</option>
                   </select>
@@ -808,7 +808,7 @@ export default function AgendaPage() {
                 )}
                 <div>
                   <label className="mb-1 block text-[10px] font-extrabold uppercase tracking-wide text-slate-400">Estado</label>
-                  <select value={order.status} onChange={(e) => handleStatusChange(order.id, e.target.value)} aria-label="Estado operacional" className="w-full rounded-xl border border-slate-200 bg-white p-2 text-xs font-semibold">
+                  <select value={order.status} onChange={(e) => handleStatusChange(order.id, e.target.value)} aria-label="Estado operacional" className={`w-full rounded-xl border p-2 text-xs font-semibold ${order.status === 'completed' ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : order.status === 'cancelled' ? 'border-rose-300 bg-rose-50 text-rose-800' : order.status === 'en_route' || order.status === 'in_progress' ? 'border-sky-300 bg-sky-50 text-sky-800' : 'border-amber-300 bg-amber-50 text-amber-800'}`}>
                     <option value="pending">Pendente</option>
                     <option value="confirmed">Confirmada</option>
                     <option value="en_route">Equipa a caminho</option>
