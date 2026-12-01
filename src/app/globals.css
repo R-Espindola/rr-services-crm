@@ -68,7 +68,22 @@
   }
 }
 
-/* Paletas persistidas do Portal do Cliente. O tema padrão mantém as classes originais. */
+/* Paletas persistidas do Portal do Cliente. */
+#client-portal-root[data-client-theme="padrao"] {
+  --client-page: #F4F7FB;
+  --client-surface: #FFFFFF;
+  --client-soft: var(--background-light);
+  --client-primary: #0B192C;
+  --client-accent: #00D4FF;
+  --client-accent-soft: var(--client-soft);
+  --client-text: #0B192C;
+  --client-muted: #64748B;
+  --client-border: #DCE4EE;
+  --client-hero-bg: #0B192C;
+  --client-hero-text: #FFFFFF;
+  --client-hero-muted: #CBD5E1;
+}
+
 #client-portal-root[data-client-theme="atlantico"] {
   --client-page: #F2F7F7;
   --client-surface: #FFFFFF;
@@ -79,6 +94,9 @@
   --client-text: #17343B;
   --client-muted: #5D7376;
   --client-border: #D6E5E3;
+  --client-hero-bg: #123D4A;
+  --client-hero-text: #FFFFFF;
+  --client-hero-muted: #D6E5E3;
 }
 
 #client-portal-root[data-client-theme="minimal"] {
@@ -91,6 +109,9 @@
   --client-text: #252C35;
   --client-muted: #68717E;
   --client-border: #D9DDE3;
+  --client-hero-bg: #323A46;
+  --client-hero-text: #FFFFFF;
+  --client-hero-muted: #E2E8F0;
 }
 
 #client-portal-root[data-client-theme="solar"] {
@@ -103,6 +124,9 @@
   --client-text: #422D25;
   --client-muted: #806B5E;
   --client-border: #E9DCCE;
+  --client-hero-bg: #783F2C;
+  --client-hero-text: #FFFFFF;
+  --client-hero-muted: #F4EADF;
 }
 
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) {
@@ -111,6 +135,7 @@
 }
 
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-[#F3F6FA]"],
+#client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-[#F4F7FB]"],
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-[#F5F7FA]"],
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-slate-50"],
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-slate-50/70"] {
@@ -126,6 +151,8 @@
 }
 
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-[#0B192C]"],
+#client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-[#061121]"],
+#client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="bg-[#0B1B34]"],
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class*="bg-[#081426]"] {
   background-color: var(--client-primary) !important;
 }
@@ -156,6 +183,7 @@
 }
 
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="text-[#00D4FF]"],
+#client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="text-cyan-700"],
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="text-sky-700"],
 #client-portal-root[data-client-theme]:not([data-client-theme="padrao"]) [class~="text-sky-800"] {
   color: var(--client-accent) !important;

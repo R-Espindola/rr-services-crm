@@ -31,10 +31,25 @@ interface Order {
   scheduled_date: string | null;
   arrival_window_start?: string | null;
   arrival_window_end?: string | null;
+  duration_minutes?: number | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+  property_id?: string | null;
   total_amount: number;
   status: string;
   payment_status?: string | null;
   notes?: string | null;
+}
+
+interface PropertySummary {
+  id: string;
+  label: string;
+  street_address: string;
+  postal_code: string;
+  city: string;
+  access_instructions: string | null;
+  cleaning_notes: string | null;
+  company_provides_supplies: boolean;
 }
 
 interface Quote {
@@ -120,6 +135,9 @@ export default function ClienteDashboard() {
   // Dados do cliente autenticado
   const [cliente, setCliente] = useState<Client | null>(null);
   const [proximoServico, setProximoServico] = useState<Order | null>(null);
+  const [ordens, setOrdens] = useState<Order[]>([]);
+  const [moradas, setMoradas] = useState<PropertySummary[]>([]);
+  const [moradasError, setMoradasError] = useState("");
   const [orcamentosPendentes, setOrcamentosPendentes] = useState<Quote[]>([]);
   const [ultimoConcluido, setUltimoConcluido] = useState<Order | null>(null);
   const [servicosExtra, setServicosExtra] = useState<ExtraService[]>([]);
@@ -155,10 +173,25 @@ export default function ClienteDashboard() {
 
       setCliente(clientData as Client);
 
+      const { data: propertiesData, error: propertiesError } = await supabase
+        .from("properties")
+        .select("id, label, street_address, postal_code, city, access_instructions, cleaning_notes, company_provides_supplies")
+        .eq("client_id", clientData.id)
+        .eq("is_active", true)
+        .order("created_at", { ascending: true });
+
+      if (propertiesError) {
+        console.error("Erro ao carregar dados das moradas:", describeSupabaseError(propertiesError));
+        setMoradasError("Não foi possível verificar os dados da casa.");
+      } else {
+        setMoradas((propertiesData ?? []) as PropertySummary[]);
+        setMoradasError("");
+      }
+
       // 2. Carregar ordens do cliente
       const { data: ordersData, error: ordersError } = await supabase
         .from("orders")
-        .select("id, client_id, service_type, scheduled_date, total_amount, status, payment_status, notes")
+        .select("id, client_id, service_type, scheduled_date, arrival_window_start, arrival_window_end, duration_minutes, started_at, completed_at, property_id, total_amount, status, payment_status, notes")
         .eq("client_id", clientData.id)
         .order("scheduled_date", { ascending: true });
 
@@ -170,6 +203,7 @@ export default function ClienteDashboard() {
       }
 
       const orders = (ordersData || []) as Order[];
+      setOrdens(orders);
       const now = new Date();
 
       const emAndamento = orders.find((o) => ["en_route", "in_progress"].includes(o.status));
@@ -271,6 +305,24 @@ export default function ClienteDashboard() {
   const { data, horario } = proximoServico
     ? formatarDataHora(proximoServico.scheduled_date)
     : { data: "", horario: "" };
+  const moradaDaProxima = proximoServico?.property_id
+    ? moradas.find((morada) => morada.id === proximoServico.property_id)
+    : moradas.length === 1 ? moradas[0] : undefined;
+  const moradaAtual = [
+    moradaDaProxima?.street_address || cliente?.address,
+    moradaDaProxima?.postal_code || cliente?.postal_code,
+    moradaDaProxima?.city || cliente?.locality,
+  ].filter(Boolean).join(", ");
+  const dadosEmFalta = [
+    !moradaAtual && "morada",
+    !moradasError && !moradaDaProxima?.access_instructions?.trim() && "instruções de acesso",
+    !moradasError && !moradaDaProxima && "preferências da casa",
+  ].filter((item): item is string => Boolean(item));
+  const pagamentosRecentes = ordens
+    .filter((order) => order.payment_status)
+    .slice()
+    .sort((a, b) => new Date(b.scheduled_date || 0).getTime() - new Date(a.scheduled_date || 0).getTime())
+    .slice(0, 3);
 
   function alternarExtra(id: string) {
     setMensagem("");
@@ -335,8 +387,8 @@ export default function ClienteDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-dvh overflow-x-hidden bg-[#F4F7FB] text-[#0B192C]">
-        <main className="mx-auto max-w-7xl px-4 py-20 text-center text-slate-400 font-medium">
+      <div className="min-h-dvh overflow-x-hidden bg-[var(--client-page)] text-[var(--client-text)]">
+        <main role="status" className="mx-auto max-w-7xl px-4 py-20 text-center text-[var(--client-muted)] font-medium">
           A carregar o seu portal...
         </main>
       </div>
@@ -345,7 +397,7 @@ export default function ClienteDashboard() {
 
   if (error) {
     return (
-      <div className="min-h-dvh overflow-x-hidden bg-[#F4F7FB] text-[#0B192C]">
+      <div className="min-h-dvh overflow-x-hidden bg-[var(--client-page)] text-[var(--client-text)]">
         <main className="mx-auto max-w-7xl px-4 py-20">
           <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center text-sm font-medium text-red-800">
             <p>{error}</p>
@@ -361,29 +413,29 @@ export default function ClienteDashboard() {
   const nomeCurto = cliente?.name?.split(" ")[0] || "Cliente";
 
   return (
-    <div className="min-h-dvh overflow-x-hidden bg-[#F4F7FB] text-[#0B192C]">
+    <div className="min-h-dvh overflow-x-hidden bg-[var(--client-page)] text-[var(--client-text)]">
       <main id="conteudo" className="mx-auto max-w-7xl space-y-6 px-4 py-6 pb-12 sm:space-y-8 sm:px-6 sm:py-8 lg:px-8">
         
         {/* CABEÇALHO */}
-        <section className="relative isolate flex flex-col justify-between gap-4 overflow-hidden rounded-3xl border border-cyan-400/20 bg-[#061121] p-6 text-white shadow-xl shadow-slate-300/30 sm:flex-row sm:items-center sm:p-8">
-          <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-cyan-400/20 blur-3xl" />
+        <section className="relative isolate flex flex-col justify-between gap-4 overflow-hidden rounded-3xl border border-white/10 bg-[var(--client-hero-bg)] p-6 text-[var(--client-hero-text)] shadow-xl shadow-slate-300/30 sm:flex-row sm:items-center sm:p-8">
+          <div className="pointer-events-none absolute -right-24 -top-24 -z-10 h-72 w-72 rounded-full bg-[var(--client-accent)]/15 blur-3xl" />
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-100 px-3 py-1 text-[11px] font-black uppercase tracking-wider text-sky-800">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--client-accent-soft)] px-3 py-1 text-[11px] font-black uppercase tracking-wider text-[var(--client-text)]">
               ÁREA PESSOAL
             </span>
-            <h1 className="mt-2 text-2xl font-black tracking-tight text-white sm:text-3xl">
+            <h1 className="mt-2 text-2xl font-black tracking-tight text-[var(--client-hero-text)] sm:text-3xl">
               Olá, {nomeCurto} 👋
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-[var(--client-hero-muted)]">
               Consulte a sua próxima visita, personalize serviços e acompanhe o estado da sua conta.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <Link href="/cliente/moradas" className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-white/20 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:border-cyan-300 hover:bg-white/15">
-              Gerir moradas
+            <Link href="/cliente/proxima-limpeza" className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/15">
+              Ver próxima limpeza
             </Link>
-            <Link href="/cliente/perfil" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[#00D4FF] px-4 py-2.5 text-xs font-black text-[#061121] transition hover:bg-cyan-300 shadow-xs">
-              ⚙️ Gerir perfil e morada
+            <Link href="/cliente/extras" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-[var(--client-primary)] px-4 py-2.5 text-xs font-black text-white transition hover:opacity-90 shadow-xs">
+              Pedir extra
             </Link>
           </div>
         </section>
@@ -406,45 +458,53 @@ export default function ClienteDashboard() {
 
         {/* PRÓXIMO SERVIÇO */}
         {proximoServico ? (
-          <section className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-lg shadow-slate-200/60">
-            <div className="relative isolate overflow-hidden bg-[#0B1B34] p-6 text-white sm:p-8 lg:flex lg:items-center lg:justify-between lg:gap-8">
-              <div className="pointer-events-none absolute -right-20 -top-24 -z-10 h-64 w-64 rounded-full bg-cyan-400/20 blur-3xl" />
+          <section className="overflow-hidden rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] shadow-lg shadow-slate-200/60">
+            <div className="relative isolate overflow-hidden bg-[var(--client-hero-bg)] p-6 text-[var(--client-hero-text)] sm:p-8 lg:flex lg:items-center lg:justify-between lg:gap-8">
+              <div className="pointer-events-none absolute -right-20 -top-24 -z-10 h-64 w-64 rounded-full bg-[var(--client-accent)]/15 blur-3xl" />
               <div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full bg-[#00D4FF] px-3.5 py-1 text-[11px] font-black text-[#0B192C]">
+                  <span className="rounded-full bg-[var(--client-accent-soft)] px-3.5 py-1 text-[11px] font-black text-[var(--client-text)]">
                     {proximoServico.status === "en_route" ? "Equipa a caminho" : proximoServico.status === "in_progress" ? "Em curso" : proximoServico.status === "confirmed" ? "Confirmada" : "Próxima intervenção"}
                   </span>
-                  <span className="text-xs text-slate-300 font-mono">Ref: #{proximoServico.id.substring(0, 8).toUpperCase()}</span>
+                  <span className="text-xs text-[var(--client-hero-muted)] font-mono">Ref: #{proximoServico.id.substring(0, 8).toUpperCase()}</span>
                 </div>
-                <h2 className="mt-3 text-xl font-black sm:text-2xl text-white">
+                <h2 className="mt-3 text-xl font-black sm:text-2xl text-[var(--client-hero-text)]">
                   {proximoServico.service_type}
                 </h2>
-                  <p className="mt-2 text-sm font-extrabold text-[#00D4FF] sm:text-base flex items-center gap-1.5 tabular-nums">
+                  <p className="mt-2 text-sm font-extrabold text-[var(--client-hero-text)] sm:text-base flex items-center gap-1.5 tabular-nums">
                   <span>🗓️</span> {data} às {horario}
                 </p>
                 {proximoServico.arrival_window_start && proximoServico.arrival_window_end && (
-                  <p className="mt-1 text-xs font-semibold text-slate-300">Janela de chegada: {proximoServico.arrival_window_start.slice(0, 5)} – {proximoServico.arrival_window_end.slice(0, 5)}</p>
+                  <p className="mt-1 text-xs font-semibold text-[var(--client-hero-muted)]">Janela de chegada: {proximoServico.arrival_window_start.slice(0, 5)} – {proximoServico.arrival_window_end.slice(0, 5)}</p>
                 )}
               </div>
               <div className="mt-5 flex items-center justify-between gap-4 border-t border-white/10 pt-4 lg:mt-0 lg:block lg:text-right">
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-wider text-slate-400">Valor da marcação</p>
-                  <p className="mt-1 text-2xl font-black text-[#00D4FF] tabular-nums sm:text-3xl">{formatarPreco(proximoServico.total_amount)}</p>
+                  <p className="text-[10px] font-black uppercase tracking-wider text-[var(--client-hero-muted)]">Valor da marcação</p>
+                  <p className="mt-1 text-2xl font-black text-[var(--client-hero-text)] tabular-nums sm:text-3xl">{formatarPreco(proximoServico.total_amount)}</p>
                 </div>
                 <div className="mt-2">
                   {cliente?.payment_terms === 'monthly_invoice' ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-sky-500/10 px-3 py-1.5 text-xs font-bold text-sky-300 border border-sky-500/20">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white border border-white/20">
                       📅 Faturação Mensal (Fim do Mês)
                     </span>
                   ) : proximoServico.payment_status === 'paid' ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-bold text-emerald-300 border border-emerald-500/20">
                       ✓ Pago
                     </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1.5 text-xs font-bold text-amber-300 border border-amber-500/20">
-                      ⏳ Pagamento no local / por serviço
+                  ) : proximoServico.payment_status === 'pending' ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white border border-white/20">
+                      Pagamento pendente
                     </span>
-                  )}
+                  ) : proximoServico.payment_status === 'failed' ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white border border-white/20">
+                      Pagamento falhado
+                    </span>
+                  ) : proximoServico.payment_status === 'cancelled' ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white border border-white/20">
+                      Pagamento cancelado
+                    </span>
+                  ) : null}
                 </div>
               </div>
             </div>
@@ -453,7 +513,7 @@ export default function ClienteDashboard() {
               <div>
                 <h3 className="text-[11px] font-black uppercase tracking-wider text-slate-400">Local da intervenção</h3>
                 <p className="mt-2 text-xs sm:text-sm font-bold text-[#0B192C] leading-relaxed">
-                  {[cliente?.address, cliente?.postal_code, cliente?.locality].filter(Boolean).join(", ") || "Morada não registada"}
+                  {moradaAtual || "Morada não registada"}
                 </p>
               </div>
               <div>
@@ -461,13 +521,17 @@ export default function ClienteDashboard() {
                 <p className="mt-2 text-xs sm:text-sm font-medium text-slate-600">
                   {proximoServico.notes || "Nenhuma observação especial registada para esta visita."}
                 </p>
+                {proximoServico.duration_minutes != null && <p className="mt-2 text-xs font-semibold text-slate-600">Duração registada: {proximoServico.duration_minutes} min</p>}
               </div>
               <div className="flex flex-col justify-center gap-2.5 lg:border-l lg:border-slate-100 lg:pl-6">
-                <a href="#servicos-extra" className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-[#00D4FF] px-4 py-2.5 text-xs font-black text-[#0B192C] transition hover:bg-[#00c2ea] shadow-sm">
-                  + Adicionar Serviços Extra
-                </a>
-                <Link href="/cliente/pedidos" className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-50">
-                  Ver Histórico de Marcações
+                <Link href="/cliente/extras" className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-[var(--client-primary)] px-4 py-2.5 text-xs font-black text-white transition hover:opacity-90 shadow-sm">
+                  Pedir extra
+                </Link>
+                <Link href="/cliente/proxima-limpeza" className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-2.5 text-xs font-bold text-[var(--client-text)] transition hover:bg-[var(--client-soft)]">
+                  Ver detalhes
+                </Link>
+                <Link href="/cliente/pedidos" className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-2.5 text-xs font-bold text-[var(--client-text)] transition hover:bg-[var(--client-soft)]">
+                  Ver agendamentos
                 </Link>
               </div>
             </div>
@@ -478,8 +542,8 @@ export default function ClienteDashboard() {
             <p className="text-xs sm:text-sm text-slate-500 max-w-md mx-auto">
               Precisa de uma nova limpeza ou manutenção? Solicite um orçamento ou adicione serviços extra agora mesmo.
             </p>
-            <Link href="/cliente/pedidos" className="inline-flex items-center justify-center rounded-2xl bg-[#0B192C] px-5 py-3 text-xs font-bold text-white hover:bg-slate-800 transition shadow-sm">
-              Agendar Novo Serviço
+            <Link href="/cliente/pedidos" className="inline-flex items-center justify-center rounded-2xl bg-[var(--client-primary)] px-5 py-3 text-xs font-bold text-white hover:opacity-90 transition shadow-sm">
+              Ver agendamentos
             </Link>
           </section>
         )}
@@ -487,17 +551,69 @@ export default function ClienteDashboard() {
         {/* ATALHOS RÁPIDOS */}
         <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {[
-            { href: "#servicos-extra", icon: "✦", title: "Serviços extra", text: "Personalize a visita" },
-            { href: "/cliente/pedidos", icon: "▤", title: "Marcações", text: "Histórico completo" },
-            { href: "/cliente/loja", icon: "🛒", title: "Loja de produtos", text: "Manutenção em casa" },
-            { href: "#apoio", icon: "☏", title: "Apoio direto", text: "Fale connosco" },
+            { href: "/cliente/extras", icon: "✦", title: "Pedir extra", text: "Ver serviços disponíveis" },
+            { href: "/cliente/pedidos", icon: "▤", title: "Agendamentos", text: "Histórico completo" },
+            { href: "/cliente/loja", icon: "🛒", title: "Loja de produtos", text: "Ver produtos disponíveis" },
+            { href: "/cliente/suporte", icon: "☏", title: "Suporte", text: "Contactar a R&R Services" },
           ].map((atalho) => (
-            <a key={atalho.title} href={atalho.href} className="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-300 hover:shadow-lg">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-cyan-50 text-base text-sky-800 transition group-hover:bg-[#00D4FF]">{atalho.icon}</span>
+            <Link key={atalho.title} href={atalho.href} className="group rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--client-accent)] hover:shadow-lg">
+              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--client-accent-soft)] text-base text-[var(--client-text)] transition group-hover:bg-[var(--client-accent)]">{atalho.icon}</span>
               <h3 className="mt-3 text-xs sm:text-sm font-black text-[#0B192C]">{atalho.title}</h3>
-              <p className="mt-0.5 text-[11px] text-slate-500">{atalho.text}</p>
-            </a>
+              <p className="mt-0.5 text-[11px] text-[var(--client-muted)]">{atalho.text}</p>
+            </Link>
           ))}
+        </section>
+
+        <section className="grid gap-4 lg:grid-cols-2">
+          <article className="rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-5 shadow-sm sm:p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-base font-extrabold text-[var(--client-text)]">O que falta</h2>
+                <p className="mt-1 text-xs leading-5 text-[var(--client-muted)]">Mantenha os dados da casa atualizados para preparar a visita.</p>
+              </div>
+              <Link href="/cliente/moradas" className="shrink-0 text-xs font-bold text-[var(--client-text)] underline decoration-[var(--client-accent)] underline-offset-4">Gerir casa</Link>
+            </div>
+            {moradasError ? (
+              <p role="status" className="mt-4 rounded-xl bg-[var(--client-soft)] p-3 text-xs leading-5 text-[var(--client-muted)]">{moradasError}</p>
+            ) : dadosEmFalta.length > 0 ? (
+              <ul className="mt-4 space-y-2 text-sm text-[var(--client-text)]">
+                {dadosEmFalta.map((item) => <li key={item} className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-[var(--client-accent)]" aria-hidden="true" />Falta indicar {item}</li>)}
+              </ul>
+            ) : (
+              <p className="mt-4 rounded-xl bg-[var(--client-accent-soft)] p-3 text-sm font-semibold text-[var(--client-text)]">Os dados de morada e acesso estão preenchidos.</p>
+            )}
+          </article>
+
+          <article className="rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-5 shadow-sm sm:p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h2 className="text-base font-extrabold text-[var(--client-text)]">Pagamentos recentes</h2>
+                <p className="mt-1 text-xs leading-5 text-[var(--client-muted)]">Resumo dos estados associados às marcações.</p>
+              </div>
+              <Link href="/cliente/pagamentos" className="shrink-0 text-xs font-bold text-[var(--client-text)] underline decoration-[var(--client-accent)] underline-offset-4">Ver todos</Link>
+            </div>
+            {pagamentosRecentes.length > 0 ? (
+              <ul className="mt-4 space-y-3">
+                {pagamentosRecentes.map((payment) => (
+                  <li key={payment.id} className="flex items-center justify-between gap-3 border-t border-[var(--client-border)] pt-3">
+                    <span className="min-w-0 truncate text-xs font-semibold text-[var(--client-text)]">{payment.service_type}</span>
+                    <span className="shrink-0 text-xs font-bold text-[var(--client-muted)]">{payment.payment_status === "paid" ? "Pago" : payment.payment_status === "pending" ? "Pendente" : payment.payment_status === "failed" ? "Falhado" : payment.payment_status === "cancelled" ? "Cancelado" : "—"}</span>
+                    <span className="shrink-0 text-xs font-extrabold tabular-nums text-[var(--client-text)]">{formatarPreco(Number(payment.total_amount) || 0)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-4 rounded-xl bg-[var(--client-soft)] p-3 text-xs leading-5 text-[var(--client-muted)]">Ainda não existem pagamentos registados.</p>
+            )}
+          </article>
+        </section>
+
+        <section className="flex flex-col gap-3 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+          <div>
+            <h2 className="text-sm font-extrabold text-[var(--client-text)]">Notificações do portal</h2>
+            <p className="mt-1 text-xs text-[var(--client-muted)]">O centro de notificações estará disponível em breve.</p>
+          </div>
+          <span className="w-fit rounded-full bg-[var(--client-soft)] px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-[var(--client-muted)]">Em breve</span>
         </section>
 
         {/* SECÇÃO DE AVALIAÇÃO DO ÚLTIMO SERVIÇO (NOVO RECURSO) */}

@@ -21,7 +21,7 @@ export default function ClientStorePage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
   const [quantity, setQuantity] = useState(1)
   const [submitting, setSubmitting] = useState(false)
-  const [currentClient, setCurrentClient] = useState<{ id: string } | null>(null)
+  const [orderMessage, setOrderMessage] = useState<{ type: "success" | "error"; text: string } | null>(null)
 
   useEffect(() => {
     fetchStoreData()
@@ -29,18 +29,6 @@ export default function ClientStorePage() {
 
   async function fetchStoreData() {
     setLoading(true)
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-
-    if (!authError && user) {
-      const { data: clientData } = await supabase
-        .from('clients')
-        .select('id')
-        .eq('auth_user_id', user.id)
-        .single()
-
-      if (clientData) setCurrentClient(clientData)
-    }
-
     const { data: prods } = await supabase
       .from('products')
       .select('*')
@@ -54,35 +42,45 @@ export default function ClientStorePage() {
 
   async function handleOrderSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!selectedProduct || !currentClient) {
-      alert('Sessão expirada ou cliente não encontrado. Por favor, volte a iniciar sessão.')
-      setSubmitting(false)
-      return
-    }
+    if (!selectedProduct) return
 
-    const total = Number(selectedProduct.price) * quantity
+    setSubmitting(true)
+    setOrderMessage(null)
+    try {
+      const { error } = await supabase.rpc('criar_pedido_seguro', {
+        p_product_id: selectedProduct.id,
+        p_quantity: quantity,
+      })
 
-    const { error } = await supabase.from('product_orders').insert([
-      {
-        client_id: currentClient.id,
-        product_id: selectedProduct.id,
-        product_name: selectedProduct.name,
-        quantity,
-        unit_price: selectedProduct.price,
-        total_price: total,
-        status: 'pending',
-      },
-    ])
+      if (error) {
+        const rpcUnavailable = error.code === 'PGRST202' || error.code === '42883'
+        const sessionExpired = error.code === '28000' || error.code === '42501'
+        setOrderMessage({
+          type: 'error',
+          text: rpcUnavailable
+            ? 'O pedido online estará disponível em breve.'
+            : sessionExpired
+              ? 'A sua sessão terminou. Inicie sessão novamente.'
+              : 'Não foi possível criar o pedido. Confirme a quantidade e a disponibilidade do produto.',
+        })
+        return
+      }
 
-    if (error) {
-      alert('Erro ao realizar encomenda: ' + error.message)
-    } else {
-      alert(`Encomenda de ${quantity}x "${selectedProduct.name}" efetuada com sucesso!`)
+      setOrderMessage({
+        type: 'success',
+        text: 'Pedido submetido e pendente de confirmação.',
+      })
       setSelectedProduct(null)
       setQuantity(1)
-      fetchStoreData()
+      await fetchStoreData()
+    } catch {
+      setOrderMessage({
+        type: 'error',
+        text: 'Não foi possível criar o pedido. Tente novamente.',
+      })
+    } finally {
+      setSubmitting(false)
     }
-    setSubmitting(false) // Garante que o botão volta ao normal
   }
 
   return (
@@ -94,9 +92,15 @@ export default function ClientStorePage() {
           <p className="text-xs font-bold uppercase tracking-[0.16em] text-sky-700">Loja do cliente</p>
           <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-[#0B192C] sm:text-3xl">Produtos profissionais</h1>
           <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-            Escolha os produtos e detergentes de gama profissional para entrega na sua próxima intervenção.
+            Entrega na próxima limpeza — em breve.
           </p>
         </div>
+
+        {orderMessage && !selectedProduct && (
+          <p role={orderMessage.type === "error" ? "alert" : "status"} className={`mb-5 rounded-2xl border p-4 text-sm font-semibold ${orderMessage.type === "error" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
+            {orderMessage.text}
+          </p>
+        )}
 
         {loading ? (
           <div className="rounded-2xl border border-slate-200 bg-white py-20 text-center text-sm font-medium text-slate-400">A carregar produtos disponíveis...</div>
@@ -127,6 +131,7 @@ export default function ClientStorePage() {
                   <span className="text-base font-black text-[#0B192C] sm:text-lg">{Number(prod.price).toFixed(2)} €</span>
                   <button
                     onClick={() => {
+                      setOrderMessage(null)
                       setSelectedProduct(prod)
                       setQuantity(1)
                     }}
@@ -151,6 +156,11 @@ export default function ClientStorePage() {
             </div>
 
             <form onSubmit={handleOrderSubmit} className="space-y-4">
+              {orderMessage && (
+                <p role={orderMessage.type === "error" ? "alert" : "status"} className={`rounded-xl border p-3 text-xs font-semibold ${orderMessage.type === "error" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
+                  {orderMessage.text}
+                </p>
+              )}
               <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200">
                 <span className="text-xs font-bold text-[#0B192C] block">{selectedProduct.name}</span>
                 <span className="text-xs text-slate-500 block mt-0.5">Preço Unitário: {Number(selectedProduct.price).toFixed(2)} €</span>
@@ -161,15 +171,15 @@ export default function ClientStorePage() {
                 <input
                   type="number"
                   min="1"
-                  max={selectedProduct.stock_quantity}
+                  max={Math.min(selectedProduct.stock_quantity, 100)}
                   value={quantity}
-                  onChange={(e) => setQuantity(parseInt(e.target.value) || 1)}
+                  onChange={(e) => setQuantity(Math.min(Math.min(selectedProduct.stock_quantity, 100), Math.max(1, parseInt(e.target.value) || 1)))}
                   className="w-full px-4 py-2.5 border border-slate-300 rounded-2xl outline-none focus:ring-2 focus:ring-[#00D4FF] bg-slate-50 text-sm font-bold"
                 />
               </div>
 
               <div className="bg-white p-3 rounded-2xl border border-slate-200 flex justify-between items-center text-xs font-bold">
-                <span className="text-slate-500">Total a Pagar:</span>
+                <span className="text-slate-500">Total do pedido:</span>
                 <span className="text-base text-[#00D4FF] bg-[#0B192C] px-3 py-1 rounded-lg">
                   {(Number(selectedProduct.price) * quantity).toFixed(2)} €
                 </span>
@@ -188,7 +198,7 @@ export default function ClientStorePage() {
                   disabled={submitting}
                   className="px-6 py-2.5 bg-[#0B192C] hover:bg-slate-800 text-white rounded-2xl font-bold text-xs shadow-md transition"
                 >
-                  {submitting ? 'A submeter...' : 'Confirmar Encomenda'}
+                  {submitting ? 'A submeter...' : 'Confirmar pedido'}
                 </button>
               </div>
             </form>
