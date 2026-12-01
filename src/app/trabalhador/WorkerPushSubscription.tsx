@@ -105,20 +105,20 @@ export default function WorkerPushSubscription() {
   }
 
   return (
-    <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
+    <section className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-sm sm:p-7">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="text-base font-black text-[#0B192C]">Notificações de agenda</h2>
-          <p className="mt-1 max-w-xl text-xs leading-5 text-slate-500">
+          <h2 className="text-base font-black text-[var(--primary-navy)]">Notificações de agenda</h2>
+          <p className="mt-1 max-w-xl text-xs leading-5 text-slate-600">
             Receba avisos quando lhe atribuírem uma limpeza ou alterarem/cancelarem um serviço.
           </p>
         </div>
         {state === 'enabled' ? (
-          <button type="button" onClick={() => void disablePush()} className="min-h-11 rounded-xl border border-slate-200 px-4 text-xs font-bold text-slate-700 transition hover:bg-slate-50">
+          <button type="button" onClick={() => void disablePush()} className="min-h-11 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-4 text-xs font-bold text-[var(--primary-navy)] transition hover:bg-[var(--background-light)]">
             Desativar neste dispositivo
           </button>
         ) : (
-          <button type="button" disabled={state === 'checking' || state === 'busy' || state === 'unsupported' || state === 'blocked'} onClick={() => void enablePush()} className="min-h-11 rounded-xl bg-[#0B192C] px-4 text-xs font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50">
+          <button type="button" disabled={state === 'checking' || state === 'busy' || state === 'unsupported' || state === 'blocked'} onClick={() => void enablePush()} className="min-h-11 rounded-xl bg-[var(--primary-navy)] px-4 text-xs font-bold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50">
             {state === 'checking' || state === 'busy' ? 'A verificar...' : state === 'blocked' ? 'Permissão bloqueada' : 'Ativar notificações'}
           </button>
         )}

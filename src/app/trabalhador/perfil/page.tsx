@@ -48,7 +48,7 @@ export default function WorkerSecurityPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F3F6FA] text-[#0B192C]">
+    <div className="min-h-screen bg-[var(--background-light)] text-[var(--primary-navy)]">
       {/* Header Superior Moderno */}
       <header className="hidden">
         <div className="mx-auto flex max-w-[1550px] items-center justify-between px-6 py-4 lg:px-10">
@@ -98,33 +98,33 @@ export default function WorkerSecurityPage() {
         </aside>
 
         {/* Conteúdo Principal */}
-        <main className="min-w-0 px-6 pb-28 pt-8 sm:px-10 lg:px-12 space-y-8 max-w-4xl">
+        <main className="mx-auto min-w-0 max-w-4xl space-y-6 px-4 pb-28 pt-6 sm:px-8 sm:pt-8 lg:space-y-8">
           {/* Banner de Segurança */}
-          <section className="relative isolate overflow-hidden rounded-[32px] bg-[#0B192C] p-8 text-white shadow-2xl sm:p-10">
-            <div className="absolute -right-16 -top-28 -z-10 h-80 w-80 rounded-full bg-[#00D4FF]/15 blur-3xl pointer-events-none" />
+          <section className="relative isolate overflow-hidden rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-6 shadow-sm sm:p-8">
+            <div className="pointer-events-none absolute -right-16 -top-28 -z-10 h-80 w-80 rounded-full bg-cyan-100/70 blur-3xl" />
             
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#00D4FF]/30 bg-[#00D4FF]/10 px-3.5 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-[#70E8FF]">
-              <span className="h-2 w-2 rounded-full bg-[#00D4FF] animate-pulse" /> Conta do Trabalhador
+            <span className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--background-light)] px-3.5 py-1.5 text-[10px] font-black uppercase tracking-[0.2em] text-cyan-800">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--secondary-cyan)]" /> Conta do Trabalhador
             </span>
-            <h1 className="mt-5 text-3xl font-black tracking-tight sm:text-4xl">Segurança</h1>
-            <p className="mt-2 text-sm leading-relaxed text-slate-300">Mantenha a sua conta protegida com uma palavra-passe pessoal e segura.</p>
+            <h1 className="mt-4 text-2xl font-black tracking-tight text-[var(--primary-navy)] sm:text-3xl">Segurança</h1>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600">Mantenha a sua conta protegida com uma palavra-passe pessoal e segura.</p>
           </section>
 
           {/* Formulário de Alteração de Palavra-passe */}
-          <div className="rounded-[32px] border border-slate-200/80 bg-white p-8 shadow-sm">
-            <div className="border-b border-slate-100 pb-5">
-              <h2 className="text-lg font-black text-slate-900">Alterar palavra-passe</h2>
+          <div className="rounded-3xl border border-[var(--border-subtle)] bg-[var(--surface)] p-5 shadow-sm sm:p-8">
+            <div className="border-b border-[var(--border-subtle)] pb-5">
+              <h2 className="text-lg font-black text-[var(--primary-navy)]">Alterar palavra-passe</h2>
               <p className="mt-1 text-xs text-slate-500">A nova palavra-passe deve conter pelo menos 12 caracteres.</p>
               {email && (
-                <div className="mt-3 inline-flex items-center gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600">
-                  <span>✉️ Conta associada:</span> <strong className="text-slate-900 font-bold">{email}</strong>
+                <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--background-light)] px-3.5 py-2 text-xs font-semibold text-slate-600">
+                  <span>Conta associada:</span> <strong className="font-bold text-[var(--primary-navy)]">{email}</strong>
                 </div>
               )}
             </div>
 
             <form onSubmit={(event) => void changePassword(event)} className="mt-6 max-w-lg space-y-5">
               <div>
-                <label htmlFor="new-password" className="mb-2 block text-xs font-black uppercase tracking-wider text-slate-700">Nova palavra-passe</label>
+                <label htmlFor="new-password" className="mb-2 block text-xs font-black uppercase tracking-wider text-[var(--primary-navy)]">Nova palavra-passe</label>
                 <input
                   id="new-password"
                   type="password"
@@ -135,12 +135,12 @@ export default function WorkerSecurityPage() {
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
                   disabled={loading || saving}
-                  className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50/60 px-4 text-xs font-semibold text-slate-800 outline-none focus:border-[#00D4FF] focus:ring-2 focus:ring-[#00D4FF]/30 disabled:bg-slate-100"
+                  className="min-h-12 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--primary-navy)] outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-700/20 disabled:bg-[var(--background-light)]"
                 />
               </div>
 
               <div>
-                <label htmlFor="confirm-password" className="mb-2 block text-xs font-black uppercase tracking-wider text-slate-700">Confirmar nova palavra-passe</label>
+                <label htmlFor="confirm-password" className="mb-2 block text-xs font-black uppercase tracking-wider text-[var(--primary-navy)]">Confirmar nova palavra-passe</label>
                 <input
                   id="confirm-password"
                   type="password"
@@ -151,7 +151,7 @@ export default function WorkerSecurityPage() {
                   value={confirmation}
                   onChange={(event) => setConfirmation(event.target.value)}
                   disabled={loading || saving}
-                  className="h-12 w-full rounded-2xl border border-slate-200 bg-slate-50/60 px-4 text-xs font-semibold text-slate-800 outline-none focus:border-[#00D4FF] focus:ring-2 focus:ring-[#00D4FF]/30 disabled:bg-slate-100"
+                  className="min-h-12 w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--primary-navy)] outline-none focus:border-cyan-700 focus:ring-2 focus:ring-cyan-700/20 disabled:bg-[var(--background-light)]"
                 />
               </div>
 
@@ -164,7 +164,7 @@ export default function WorkerSecurityPage() {
               <button
                 type="submit"
                 disabled={loading || saving}
-                className="inline-flex h-12 w-full sm:w-auto items-center justify-center gap-2 rounded-2xl bg-[#0B192C] px-8 text-xs font-black text-white transition hover:bg-slate-800 disabled:cursor-wait disabled:opacity-60 shadow-md"
+                className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--primary-navy)] px-8 text-sm font-bold text-white shadow-sm transition hover:opacity-90 disabled:cursor-wait disabled:opacity-60 sm:w-auto"
               >
                 {saving ? 'A atualizar...' : 'Atualizar palavra-passe'}
               </button>
