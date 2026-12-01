@@ -48,27 +48,27 @@ export default function ClientPortalLayout({ children }: Readonly<{ children: Re
 
   return (
     <div id="client-portal-root" data-client-theme="padrao" className="min-h-dvh overflow-x-hidden bg-[var(--client-page)] text-[var(--client-text)]">
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] border-r border-white/10 bg-[var(--client-primary)] px-4 py-6 text-white md:flex md:flex-col">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] border-r border-[var(--client-border)] bg-[var(--client-surface)] px-4 py-6 text-[var(--client-text)] shadow-sm md:flex md:flex-col">
         <Link href="/cliente" className="flex items-center gap-3 rounded-2xl px-2 py-2" aria-label="R&R Services, portal do cliente">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--client-accent-soft)] text-sm font-black text-[var(--client-text)]">R&amp;R</span>
-          <span><span className="block text-sm font-extrabold tracking-wide">R&amp;R SERVICES</span><span className="block text-[10px] uppercase tracking-[0.16em] text-slate-500">Portal do cliente</span></span>
+          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--client-primary)] text-xs font-black text-[var(--client-hero-text)]">R&amp;R</span>
+          <span><span className="block text-sm font-extrabold tracking-tight">R&amp;R Services</span><span className="block text-[10px] uppercase tracking-[0.16em] text-[var(--client-muted)]">Portal do cliente</span></span>
         </Link>
-        <p className="mt-10 px-3 text-[10px] font-extrabold uppercase tracking-[0.2em] text-slate-500">Área pessoal</p>
+        <p className="mt-10 px-3 text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--client-muted)]">Área pessoal</p>
         <nav aria-label="Navegação do portal" className="mt-3 min-h-0 flex-1 space-y-1.5 overflow-y-auto">
           {clientDestinations.map(([href, label, icon]) => {
             const active = pathname === href || (href !== "/cliente" && pathname.startsWith(`${href}/`));
-            return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-xl border-l-2 px-3 text-[13px] font-semibold transition ${active ? "border-[var(--client-accent)] bg-white/10 text-white shadow-lg shadow-black/10" : "border-transparent text-slate-300 hover:bg-white/5 hover:text-white"}`}>
-              <span className={`flex h-8 w-8 items-center justify-center rounded-lg text-base ${active ? "bg-[var(--client-accent-soft)] text-[var(--client-text)]" : "bg-white/5 text-slate-300"}`}><NavigationIcon name={icon} /></span>{label}{active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[var(--client-accent)]" />}
+            return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`flex min-h-12 items-center gap-3 rounded-xl border-l-2 px-3 text-[13px] font-semibold transition ${active ? "border-[var(--client-accent)] bg-[var(--client-accent-soft)] text-[var(--client-text)] shadow-sm" : "border-transparent text-[var(--client-muted)] hover:bg-[var(--client-soft)] hover:text-[var(--client-text)]"}`}>
+              <span className={`flex h-8 w-8 items-center justify-center rounded-lg text-base ${active ? "bg-[var(--client-surface)] text-[var(--client-text)]" : "bg-[var(--client-soft)] text-[var(--client-muted)]"}`}><NavigationIcon name={icon} /></span>{label}{active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[var(--client-accent)]" />}
             </Link>;
           })}
         </nav>
-        <p className="mt-2 px-3 text-[10px] text-slate-400">© 2026 R&amp;R Services</p>
+        <p className="mt-2 px-3 text-[10px] text-[var(--client-muted)]">© 2026 R&amp;R Services</p>
       </aside>
       <div className="min-h-dvh min-w-0 pb-[calc(4.75rem+env(safe-area-inset-bottom))] md:pl-[260px] md:pb-0">
         <header className="sticky top-0 z-30 flex w-full max-w-full items-center justify-between gap-2 overflow-x-hidden border-b border-[var(--client-border)] bg-[var(--client-surface)]/90 px-4 py-3 text-[var(--client-text)] shadow-sm backdrop-blur-md sm:px-6">
           <Link href="/cliente" className="flex min-h-11 items-center gap-3 md:hidden" aria-label="R&R Services, portal do cliente">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--client-accent-soft)] text-xs font-black text-[var(--client-text)]">R&amp;R</span>
-            <span><span className="block text-sm font-extrabold tracking-wide">R&amp;R SERVICES</span><span className="block text-[9px] uppercase tracking-[0.16em] text-slate-400">Portal do cliente</span></span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--client-primary)] text-xs font-black text-[var(--client-hero-text)]">R&amp;R</span>
+            <span><span className="block text-sm font-extrabold tracking-tight">R&amp;R Services</span><span className="block text-[9px] uppercase tracking-[0.16em] text-[var(--client-muted)]">Portal do cliente</span></span>
           </Link>
           <div className="hidden items-center gap-3 md:flex"><div><p className="text-sm font-extrabold">Área do cliente</p><p className="text-xs text-[var(--client-muted)]">{new Intl.DateTimeFormat("pt-PT", { weekday: "long", day: "numeric", month: "long" }).format(new Date())}</p></div></div>
           <div className="flex items-center gap-2">
@@ -79,10 +79,10 @@ export default function ClientPortalLayout({ children }: Readonly<{ children: Re
         </header>
         {signOutError && <p role="alert" className="border-b border-rose-200 bg-rose-50 px-4 py-3 text-center text-sm font-semibold text-rose-800 sm:px-6">{signOutError}</p>}
         {children}
-        <footer className="mx-auto flex max-w-7xl flex-wrap gap-x-4 gap-y-2 px-4 pb-24 pt-2 text-[11px] text-slate-400 sm:px-6 md:pb-6 lg:px-8">
-          <a href="/privacidade" className="transition hover:text-sky-700">Política de Privacidade</a>
-          <a href="/termos" className="transition hover:text-sky-700">Termos e Condições</a>
-          <a href="https://www.livroreclamacoes.pt" target="_blank" rel="noreferrer" className="transition hover:text-sky-700">Livro de Reclamações Eletrónico</a>
+        <footer className="mx-auto flex max-w-7xl flex-wrap gap-x-4 gap-y-2 px-4 pb-24 pt-2 text-[11px] text-[var(--client-muted)] sm:px-6 md:pb-6 lg:px-8">
+          <a href="/privacidade" className="transition hover:text-[var(--client-text)]">Política de Privacidade</a>
+          <a href="/termos" className="transition hover:text-[var(--client-text)]">Termos e Condições</a>
+          <a href="https://www.livroreclamacoes.pt" target="_blank" rel="noreferrer" className="transition hover:text-[var(--client-text)]">Livro de Reclamações Eletrónico</a>
         </footer>
       </div>
       <ClientBottomNav />

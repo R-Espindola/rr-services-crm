@@ -46,7 +46,7 @@ export function NavigationIcon({ name }: { name: (typeof clientDestinations)[num
 export default function ClientBottomNav() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Navegação principal do cliente" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-4 border-t border-[var(--client-border)] bg-[var(--client-surface)]/95 px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-[0_-12px_30px_rgba(15,23,42,0.1)] backdrop-blur-xl md:hidden">
+    <nav aria-label="Navegação principal do cliente" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-4 border-t border-[var(--client-border)] bg-[var(--client-surface)]/95 px-1 pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] shadow-lg backdrop-blur-xl md:hidden">
       {mobileDestinations.map(([href, label, icon]) => {
         const active = pathname === href || (href !== "/cliente" && pathname.startsWith(`${href}/`));
         return <Link key={href} href={href} aria-current={active ? "page" : undefined} className={`group flex min-h-14 min-w-0 flex-col items-center justify-center gap-1 rounded-xl border-t-2 px-0.5 text-center transition ${active ? "border-[var(--client-accent)] text-[var(--client-text)]" : "border-transparent text-[var(--client-muted)] hover:text-[var(--client-text)]"}`}>

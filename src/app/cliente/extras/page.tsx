@@ -15,8 +15,6 @@ type ExtraService = {
   price_type: 'fixed' | 'per_unit' | 'quote'
   is_available: boolean
   image_url?: string | null
-  original_price?: number
-  discount_percentage?: number
   included_features?: string | null
 }
 
@@ -26,7 +24,7 @@ type ClientAppointment = {
   service_type: string
 }
 
-type CatalogServiceRow = Omit<ExtraService, 'original_price' | 'discount_percentage'>
+type CatalogServiceRow = ExtraService
 
 const formatarPreco = (valor: number | null) => {
   if (valor === null || isNaN(valor)) return "Sob Consulta";
@@ -101,8 +99,6 @@ export default function ClientExtrasPage() {
         ((catalogData ?? []) as CatalogServiceRow[]).map((item) => ({
           ...item,
           image_url: item.image_url || "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=700&q=85",
-          original_price: item.price ? Number(item.price) * 1.25 : 0,
-          discount_percentage: 20,
         }))
       )
     } catch {
@@ -188,18 +184,18 @@ export default function ClientExtrasPage() {
   const subtotal = precoUnitario * quantidade * fatorDesconto;
 
   return (
-    <main className="min-h-dvh bg-[#F4F7FB] pb-12 text-[#0B192C]">
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+    <main className="min-h-dvh bg-[var(--client-page)] pb-12 text-[var(--client-text)]">
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="mb-8">
-          <Link href="/cliente" className="text-xs font-bold text-sky-700 hover:underline">← Voltar ao início</Link>
-          <h1 className="text-2xl sm:text-3xl font-black text-[#0B192C] mt-2">Serviços Extra Disponíveis</h1>
-          <p className="text-slate-500 text-xs sm:text-sm mt-1">
+          <Link href="/cliente" className="text-xs font-bold text-[var(--client-accent-text)] hover:underline">← Voltar ao início</Link>
+          <h1 className="mt-2 text-2xl font-black text-[var(--client-text)] sm:text-3xl">Serviços Extra Disponíveis</h1>
+          <p className="mt-1 text-xs text-[var(--client-muted)] sm:text-sm">
             Selecione um serviço adicional para vincular a uma das suas limpezas agendadas.
           </p>
         </div>
 
         {!loading && clientAppointments.length === 0 && (
-          <div className="mb-8 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-900 shadow-xs">
+          <div className="mb-8 rounded-2xl border border-amber-200 bg-amber-50 p-6 text-amber-900 shadow-sm">
             <h3 className="font-bold text-sm mb-1">⚠️ Necessário Ter Agendamento Ativo</h3>
             <p className="text-xs sm:text-sm leading-relaxed">
               Para solicitar serviços extra, necessita de ter pelo menos uma limpeza agendada.
@@ -208,15 +204,15 @@ export default function ClientExtrasPage() {
         )}
 
         {loading ? (
-          <div className="text-center py-20 text-slate-400 font-medium">A carregar catálogo...</div>
+          <div className="py-20 text-center font-medium text-[var(--client-muted)]">A carregar catálogo...</div>
         ) : catalogError ? (
           <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-xs font-semibold text-rose-800">{catalogError}</div>
         ) : services.length === 0 ? (
-          <div className="bg-white rounded-3xl p-12 text-center border border-slate-200 shadow-xs">
-            <p className="text-slate-600 font-medium text-sm">Ainda não existem serviços extra disponíveis no catálogo.</p>
+          <div className="rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-12 text-center shadow-sm">
+            <p className="text-sm font-medium text-[var(--client-muted)]">Ainda não existem serviços extra disponíveis no catálogo.</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             {services.map((item) => (
               <div 
                 key={item.id} 
@@ -228,30 +224,39 @@ export default function ClientExtrasPage() {
                   setSelectedService(item)
                   setQuantidade(1)
                 }}
-                className="group overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition hover:-translate-y-0.5 hover:border-cyan-200 hover:shadow-lg cursor-pointer flex flex-col justify-between"
+                role="button"
+                tabIndex={0}
+                aria-label={`Selecionar ${item.name}`}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    if (clientAppointments.length === 0) {
+                      alert('Precisa de ter pelo menos uma limpeza agendada para poder solicitar serviços extra.')
+                      return
+                    }
+                    setSelectedService(item)
+                    setQuantidade(1)
+                  }
+                }}
+                className="group flex h-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] shadow-sm transition hover:-translate-y-0.5 hover:border-[var(--client-accent)] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--client-accent-text)]"
               >
-                <div>
-                  <div className="relative h-36 bg-slate-100 overflow-hidden">
+                  <div className="relative h-36 overflow-hidden bg-[var(--client-soft)]">
                     <Image src={item.image_url || "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=700&q=85"} alt={item.name} fill unoptimized sizes="(min-width: 1024px) 33vw, 50vw" className="object-cover transition duration-300 group-hover:scale-105" />
-                    <span className="absolute top-2 left-2 bg-[#0B192C]/80 backdrop-blur-xs text-[10px] font-black text-white px-2 py-0.5 rounded-md uppercase">
+                    <span className="absolute left-2 top-2 rounded-md bg-[var(--client-primary)]/90 px-2 py-1 text-[10px] font-black uppercase text-[var(--client-hero-text)] backdrop-blur-xs">
                       {item.category}
                     </span>
                   </div>
-                  <div className="p-4">
-                    <h3 className="text-xs font-black text-[#0B192C] leading-snug line-clamp-2">{item.name}</h3>
-                    <p className="text-slate-500 text-[11px] mt-1 line-clamp-2 leading-normal">{item.description || 'Serviço profissional de limpeza.'}</p>
+                  <div className="flex flex-1 flex-col p-4">
+                    <h3 className="min-h-10 line-clamp-2 text-sm font-black leading-5 text-[var(--client-text)]">{item.name}</h3>
+                    <p className="mt-1 min-h-10 flex-1 line-clamp-2 text-xs leading-5 text-[var(--client-muted)]">{item.description || 'Serviço profissional de limpeza.'}</p>
+                    <div className="mt-4 flex flex-wrap items-baseline gap-1.5 border-t border-[var(--client-border)] pt-3">
+                      <span className="text-xl font-extrabold tracking-tight tabular-nums text-[var(--client-text)]">{item.price_type === 'quote' ? 'Sob Orçamento' : formatarPreco(item.price)}</span>
+                      {item.price_type === 'per_unit' && <span className="text-xs font-medium text-[var(--client-muted)] opacity-75">/ unidade</span>}
+                    </div>
+                    <span className="mt-3 inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--client-border)] bg-[var(--client-soft)] px-3 py-2 text-xs font-bold text-[var(--client-text)] transition group-hover:border-[var(--client-accent)] group-hover:bg-[var(--client-accent-soft)]">
+                      Selecionar
+                    </span>
                   </div>
-                </div>
-
-                <div className="px-4 py-3 bg-slate-50/50 border-t border-slate-100 flex justify-between items-center">
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="text-[11px] text-slate-400 line-through">{formatarPreco(item.original_price || null)}</span>
-                    <span className="text-xs font-black text-[#0B192C]">{item.price_type === 'quote' ? 'Sob Orçamento' : formatarPreco(item.price)}</span>
-                  </div>
-                  <span className="text-[10px] font-bold text-sky-700 bg-cyan-50 px-2 py-1 rounded-xl group-hover:bg-[#00D4FF] group-hover:text-[#0B192C] transition">
-                    Selecionar
-                  </span>
-                </div>
               </div>
             ))}
           </div>
@@ -260,54 +265,54 @@ export default function ClientExtrasPage() {
 
       {/* MODAL COM "O QUE ESTÁ INCLUÍDO" DINÂMICO */}
       {selectedService && (
-        <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100 grid md:grid-cols-2 overflow-hidden my-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4 backdrop-blur-xs">
+          <div className="my-auto grid max-h-[90vh] w-full max-w-3xl grid-cols-1 overflow-x-hidden overflow-y-auto rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] text-[var(--client-text)] shadow-2xl md:grid-cols-2">
             
-            <div className="p-6 bg-slate-50 flex flex-col justify-between">
+            <div className="flex flex-col justify-between bg-[var(--client-soft)] p-6">
               <div>
                 <button 
                   onClick={() => { setSelectedService(null); setSelectedAppointmentId(''); setNotes(''); }} 
-                  className="text-xs font-bold text-slate-500 hover:text-black mb-4"
+                  className="mb-4 min-h-11 rounded-xl px-3 text-xs font-bold text-[var(--client-muted)] transition hover:bg-[var(--client-surface)] hover:text-[var(--client-text)]"
                 >
                   ✕ Fechar
                 </button>
-                <div className="relative h-40 rounded-2xl overflow-hidden shadow-xs mb-4">
+                <div className="relative mb-4 h-40 overflow-hidden rounded-2xl shadow-sm">
                   <Image src={selectedService.image_url || "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=700&q=85"} alt={selectedService.name} fill unoptimized sizes="(min-width: 768px) 50vw, 100vw" className="object-cover" />
                 </div>
-                <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-cyan-100 text-sky-900 inline-block mb-2">
+                <span className="mb-2 inline-block rounded-full bg-[var(--client-accent-soft)] px-2.5 py-1 text-[10px] font-bold uppercase text-[var(--client-text)]">
                   {selectedService.category}
                 </span>
-                <h2 className="text-lg font-black text-[#0B192C]">{selectedService.name}</h2>
-                <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{selectedService.description}</p>
+                <h2 className="text-lg font-black text-[var(--client-text)]">{selectedService.name}</h2>
+                <p className="mt-1.5 text-xs leading-relaxed text-[var(--client-muted)]">{selectedService.description}</p>
                 
                 <div className="mt-4">
-                  <h4 className="text-[10px] font-black uppercase tracking-wider text-slate-400 mb-1.5">O que está incluído?</h4>
-                  <ul className="space-y-1.5 text-xs text-slate-700">
+                  <h4 className="mb-1.5 text-[10px] font-black uppercase tracking-wider text-[var(--client-muted)]">O que está incluído?</h4>
+                  <ul className="space-y-1.5 text-xs text-[var(--client-text)]">
                     {selectedService.included_features ? (
                       selectedService.included_features.split('\n').map((feature, idx) => (
                         <li key={idx} className="flex items-center gap-2">
-                          <span>✓</span> {feature}
+                          <span className="text-[var(--client-accent-text)]">✓</span> {feature}
                         </li>
                       ))
                     ) : (
-                      <li className="flex items-center gap-2"><span>✓</span> Execução profissional do serviço</li>
+                      <li className="flex items-center gap-2"><span className="text-[var(--client-accent-text)]">✓</span> Execução profissional do serviço</li>
                     )}
                   </ul>
                 </div>
               </div>
             </div>
 
-            <div className="p-6 sm:p-8 flex flex-col justify-between space-y-5">
-              <form onSubmit={handleRequestExtra} className="space-y-5">
+            <div className="flex flex-col justify-between p-6 sm:p-8">
+              <form onSubmit={handleRequestExtra} className="flex flex-col justify-between space-y-5">
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-[var(--client-text)]">
                     Associar à Limpeza Agendada *
                   </label>
                   <select
                     required
                     value={selectedAppointmentId}
                     onChange={(e) => setSelectedAppointmentId(e.target.value)}
-                    className="w-full px-3 py-2.5 border border-slate-300 rounded-xl outline-none focus:ring-1 focus:ring-[#00D4FF] bg-slate-50 text-xs font-bold text-[#0B192C]"
+                    className="w-full rounded-xl border border-[var(--client-border)] bg-[var(--client-surface)] px-3 py-2.5 text-xs font-bold text-[var(--client-text)] outline-none focus:border-[var(--client-accent)] focus:ring-2 focus:ring-[var(--client-accent)]/20"
                   >
                     <option value="">-- Selecione uma data agendada --</option>
                     {clientAppointments.map((app) => {
@@ -328,11 +333,11 @@ export default function ClientExtrasPage() {
                 {selectedService.price_type !== 'quote' && (
                   <div>
                     <div className="flex justify-between items-center mb-1.5">
-                      <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider">
+                      <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--client-text)]">
                         Quantidade / Unidades
                       </label>
                       {quantidade > 1 && (
-                        <span className="text-[10px] font-extrabold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+                        <span className="rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-extrabold text-emerald-700">
                           🔥 Desconto por volume aplicado!
                         </span>
                       )}
@@ -343,7 +348,7 @@ export default function ClientExtrasPage() {
                           key={num}
                           type="button"
                           onClick={() => setQuantidade(num)}
-                          className={`py-1.5 rounded-xl text-xs font-bold border transition ${quantidade === num ? 'border-[#0B192C] bg-[#0B192C] text-white' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`}
+                          className={`min-h-11 rounded-xl border text-xs font-bold transition ${quantidade === num ? 'border-[var(--client-primary)] bg-[var(--client-primary)] text-[var(--client-hero-text)]' : 'border-[var(--client-border)] text-[var(--client-text)] hover:bg-[var(--client-soft)]'}`}
                         >
                           {num}x
                         </button>
@@ -353,21 +358,21 @@ export default function ClientExtrasPage() {
                 )}
 
                 <div>
-                  <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-[var(--client-text)]">
                     Instruções para a Equipa
                   </label>
                   <textarea
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Ex: Dar atenção especial ao interior..."
-                    className="w-full px-3 py-2 border border-slate-300 rounded-xl outline-none focus:ring-1 focus:ring-[#00D4FF] bg-slate-50 text-xs h-16 resize-none"
+                    className="h-24 w-full resize-y rounded-xl border border-[var(--client-border)] bg-[var(--client-surface)] px-3 py-2 text-sm text-[var(--client-text)] outline-none focus:border-[var(--client-accent)] focus:ring-2 focus:ring-[var(--client-accent)]/20"
                   />
                 </div>
 
-                <div className="border-t border-slate-100 pt-3 space-y-3">
+                <div className="space-y-3 border-t border-[var(--client-border)] pt-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-500">Subtotal com desconto</span>
-                    <span className="text-base font-black text-[#0B192C]">
+                    <span className="text-xs font-bold text-[var(--client-muted)]">Subtotal com desconto</span>
+                    <span className="text-base font-black text-[var(--client-text)]">
                       {selectedService.price_type === 'quote' ? 'Sob Orçamento' : formatarPreco(subtotal)}
                     </span>
                   </div>
@@ -376,14 +381,14 @@ export default function ClientExtrasPage() {
                     <button
                       type="button"
                       onClick={() => { setSelectedService(null); setSelectedAppointmentId(''); setNotes(''); }}
-                      className="flex-1 py-2.5 text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl font-bold text-xs transition"
+                      className="min-h-11 flex-1 rounded-xl border border-[var(--client-border)] bg-[var(--client-soft)] py-2.5 text-xs font-bold text-[var(--client-text)] transition hover:opacity-80"
                     >
                       Cancelar
                     </button>
                     <button
                       type="submit"
                       disabled={submitting || !selectedAppointmentId}
-                      className="flex-1 py-2.5 bg-[#0B192C] hover:bg-slate-800 text-white rounded-xl font-bold text-xs shadow-sm transition disabled:opacity-50"
+                      className="min-h-11 flex-1 rounded-xl bg-[var(--client-primary)] py-2.5 text-xs font-bold text-[var(--client-hero-text)] shadow-sm transition hover:opacity-90 disabled:opacity-50"
                     >
                       {submitting ? 'A enviar...' : 'Confirmar Pedido'}
                     </button>

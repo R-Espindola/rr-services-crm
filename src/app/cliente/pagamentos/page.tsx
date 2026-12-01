@@ -73,7 +73,7 @@ export default function ClientPaymentsPage() {
 
           {payments.length === 0 ? (
             <section className="rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-8 text-center shadow-sm">
-              <CreditCard className="mx-auto h-9 w-9 text-[var(--client-accent)]" aria-hidden="true" />
+              <CreditCard className="mx-auto h-9 w-9 text-[var(--client-accent-text)]" aria-hidden="true" />
               <h2 className="mt-4 text-lg font-extrabold text-[var(--client-text)]">Ainda não existem pagamentos registados</h2>
               <p className="mt-2 text-sm text-[var(--client-muted)]">Os estados de pagamento aparecerão aqui quando estiverem associados às marcações.</p>
             </section>

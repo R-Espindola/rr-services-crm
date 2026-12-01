@@ -14,7 +14,7 @@ export default function ClientSupportPage() {
       </header>
 
       <section className="rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-6 shadow-sm sm:p-8">
-        <Mail className="h-8 w-8 text-[var(--client-accent)]" aria-hidden="true" />
+        <Mail className="h-8 w-8 text-[var(--client-accent-text)]" aria-hidden="true" />
         <h2 className="mt-4 text-lg font-extrabold text-[var(--client-text)]">Envie-nos uma mensagem</h2>
         <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--client-muted)]">Para questões sobre marcações, serviços ou dados da sua casa, contacte-nos por e-mail. Inclua a referência da marcação, se aplicável.</p>
         <a href={`mailto:${supportEmail}?subject=${encodeURIComponent(supportSubject)}`} className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--client-primary)] px-5 text-sm font-bold text-[var(--client-hero-text)] transition hover:opacity-90">Contactar por e-mail</a>
@@ -22,7 +22,7 @@ export default function ClientSupportPage() {
       </section>
 
       <Link href="/cliente/pedidos" className="flex min-h-14 items-center justify-between gap-4 rounded-2xl border border-[var(--client-border)] bg-[var(--client-surface)] p-4 text-sm font-bold text-[var(--client-text)] transition hover:bg-[var(--client-soft)]">
-        <span className="flex items-center gap-3"><CalendarDays className="h-5 w-5 text-[var(--client-accent)]" aria-hidden="true" />Consultar agendamentos</span>
+        <span className="flex items-center gap-3"><CalendarDays className="h-5 w-5 text-[var(--client-accent-text)]" aria-hidden="true" />Consultar agendamentos</span>
         <span aria-hidden="true">→</span>
       </Link>
     </main>

@@ -57,7 +57,7 @@ export default function NextCleaningPage() {
       <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6 sm:py-9">
         <PageHeading />
         <section className="rounded-3xl border border-[var(--client-border)] bg-[var(--client-surface)] p-8 text-center shadow-sm">
-          <CalendarDays className="mx-auto h-9 w-9 text-[var(--client-accent)]" aria-hidden="true" />
+          <CalendarDays className="mx-auto h-9 w-9 text-[var(--client-accent-text)]" aria-hidden="true" />
           <h2 className="mt-4 text-lg font-extrabold text-[var(--client-text)]">Não tem uma limpeza futura registada</h2>
           <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-[var(--client-muted)]">Quando existir uma marcação, encontrará aqui a data, o estado e os detalhes disponíveis.</p>
           <Link href="/cliente/pedidos" className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--client-primary)] px-5 text-sm font-bold text-[var(--client-hero-text)] transition hover:opacity-90">Ver agendamentos</Link>
