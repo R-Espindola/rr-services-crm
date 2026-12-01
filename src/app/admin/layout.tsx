@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
-import { Activity, CalendarDays, ClipboardList, FileText, LayoutDashboard, Package, PiggyBank, RefreshCw, Settings, ShoppingCart, Star, Users, type LucideIcon } from 'lucide-react';
+import { Activity, CalendarDays, ClipboardList, FileText, LayoutDashboard, Menu, PiggyBank, RefreshCw, Settings, ShoppingCart, Star, Users, X, type LucideIcon } from 'lucide-react';
 
 type MenuItem = { href: string; label: string; short: string; icon: LucideIcon };
 const menuGroups: Array<{ label: string; items: MenuItem[] }> = [
@@ -30,6 +30,7 @@ const linksMenu = menuGroups.flatMap((group) => group.items);
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
 
@@ -76,25 +77,40 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             <h1 className="truncate text-base font-extrabold tracking-tight sm:text-lg">{pathname === '/admin' ? 'Visão Geral' : linksMenu.find((item) => item.href !== '/admin' && pathname.startsWith(item.href))?.label || 'Painel de Gestão'}</h1>
             <p className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">{new Intl.DateTimeFormat('pt-PT', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</p>
           </div>
-          <div className="flex shrink-0 items-center gap-3"><span className="hidden items-center gap-2 text-xs font-bold text-slate-500 sm:flex"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> Sistema Online</span><button type="button" onClick={handleLogout} className="min-h-11 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">Terminar Sessão</button></div>
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <button type="button" onClick={() => setMobileMenuOpen((open) => !open)} aria-expanded={mobileMenuOpen} aria-controls="admin-mobile-navigation" className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 lg:hidden">
+              {mobileMenuOpen ? <X aria-hidden="true" className="h-5 w-5" /> : <Menu aria-hidden="true" className="h-5 w-5" />}
+              <span className="sr-only">{mobileMenuOpen ? 'Fechar navegação' : 'Abrir navegação'}</span>
+            </button>
+            <span className="hidden items-center gap-2 text-xs font-bold text-slate-500 sm:flex"><span className="h-2 w-2 animate-pulse rounded-full bg-emerald-500" /> Sistema Online</span>
+            <button type="button" onClick={handleLogout} className="min-h-11 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">Terminar Sessão</button>
+          </div>
         </header>
-        <div className="mx-auto w-full min-w-0 flex-1 px-3 py-4 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-5 sm:py-6 lg:px-8 lg:py-8 lg:pb-8">
+        {mobileMenuOpen && (
+          <nav id="admin-mobile-navigation" aria-label="Navegação principal para telemóvel" className="border-b border-slate-200 bg-white p-3 shadow-sm lg:hidden">
+            {menuGroups.map((group) => (
+              <section key={group.label} className="mb-4 last:mb-0">
+                <h2 className="px-2 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">{group.label}</h2>
+                <div className="grid gap-1 sm:grid-cols-2">
+                  {group.items.map((item) => {
+                    const active = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(`${item.href}/`));
+                    const Icon = item.icon;
+                    return (
+                      <Link key={item.href} href={item.href} onClick={() => setMobileMenuOpen(false)} aria-current={active ? 'page' : undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 ${active ? 'bg-cyan-50 text-[#0B192C]' : 'text-slate-600 hover:bg-slate-50'}`}>
+                        <Icon aria-hidden="true" className={`h-4 w-4 ${active ? 'text-cyan-700' : 'text-slate-400'}`} />
+                        {item.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </nav>
+        )}
+        <div className="mx-auto w-full min-w-0 flex-1 px-3 py-4 pb-6 sm:px-5 sm:py-6 lg:px-8 lg:py-8">
           {children}
         </div>
       </div>
-
-      {/* Navegação Inferior para Telemóveis (Ajustada dinamicamente para 7 colunas) */}
-      <nav aria-label="Navegação principal" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-7 border-t border-slate-200 bg-white/95 px-1 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-12px_36px_rgba(15,23,42,0.10)] backdrop-blur-xl lg:hidden dark:border-white/10 dark:bg-slate-900/95">
-        {linksMenu.map((item) => {
-          const ativo = pathname === item.href || (item.href !== '/admin' && pathname.startsWith(`${item.href}/`));
-          return (
-            <Link key={item.href} href={item.href} aria-current={ativo ? 'page' : undefined} className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[9px] font-semibold transition-colors sm:text-[10px] ${ativo ? 'bg-cyan-50 text-[#007F99] dark:bg-cyan-950/50 dark:text-[#00D4FF]' : 'text-slate-500 hover:bg-slate-50 dark:text-slate-400 dark:hover:bg-white/5'}`}>
-              <item.icon aria-hidden="true" className={`h-4 w-4 ${ativo ? 'text-cyan-600' : 'text-slate-400'}`} />
-              <span className="max-w-full truncate">{item.short}</span>
-            </Link>
-          );
-        })}
-      </nav>
     </div>
   );
 }

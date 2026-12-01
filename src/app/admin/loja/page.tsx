@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 
 export interface Product {
@@ -45,7 +46,7 @@ export default function StoreAdminPage() {
     setLoading(true)
     const { data, error } = await supabase
       .from('products')
-      .select('*')
+      .select('id, name, description, category, price, cost_price, stock_quantity, min_stock_alert, is_available, image_url')
       .order('name', { ascending: true })
 
     if (!error && data) {
@@ -143,15 +144,20 @@ export default function StoreAdminPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => {
-            closeModal()
-            setShowAddModal(true)
-          }}
-          className="bg-[#0B192C] hover:bg-slate-800 text-white font-bold px-6 py-3.5 sm:py-3 rounded-xl shadow transition cursor-pointer flex items-center justify-center gap-2 border border-slate-700 text-xs sm:text-sm text-center"
-        >
-          <span>+ Adicionar Novo Produto</span>
-        </button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Link href="/admin/loja/pedidos" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50">
+            Pedidos da loja
+          </Link>
+          <button
+            onClick={() => {
+              closeModal()
+              setShowAddModal(true)
+            }}
+            className="bg-[#0B192C] hover:bg-slate-800 text-white font-bold px-6 py-3.5 sm:py-3 rounded-xl shadow transition cursor-pointer flex items-center justify-center gap-2 border border-slate-700 text-xs sm:text-sm text-center"
+          >
+            <span>+ Adicionar Novo Produto</span>
+          </button>
+        </div>
       </div>
 
       {/* TABELA DE PRODUTOS */}

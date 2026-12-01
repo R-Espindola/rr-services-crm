@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
+import { financeDateToUtcIso, financeMonthRange, financeToday } from '@/lib/finance/dates';
 import { Activity, ArrowUpRight, CalendarDays, CheckCircle2, CircleAlert, Clock3, FileText, PackagePlus, Plus, Receipt, TrendingUp, UserPlus, Users } from 'lucide-react';
 
 interface Metric { titulo: string; valor: string | number; sub: string; link: string; icone: string; }
@@ -15,7 +16,7 @@ interface Order {
 const formatarPreco = (valor: number) => new Intl.NumberFormat('pt-PT', { style: 'currency', currency: 'EUR' }).format(valor);
 const inicioDoDia = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.toISOString(); };
 const fimDoDia = () => { const d = new Date(); d.setHours(23, 59, 59, 999); return d.toISOString(); };
-const inicioDoMes = () => { const d = new Date(); d.setDate(1); d.setHours(0, 0, 0, 0); return d.toISOString(); };
+const PAGE_SIZE = 1000;
 
 export default function AdminDashboard() {
   const [metricas, setMetricas] = useState<Metric[]>([]);
@@ -41,12 +42,41 @@ export default function AdminDashboard() {
       if (orcamentosError) throw orcamentosError;
       const { count: servicosConcluidos, error: concluidosError } = await supabase.from('orders').select('*', { count: 'exact', head: true }).eq('status', 'completed');
       if (concluidosError) throw concluidosError;
-      const { data: faturacaoMes, error: faturacaoError } = await supabase.from('orders').select('total_amount, scheduled_date').eq('status', 'completed').gte('scheduled_date', inicioDoMes()).lte('scheduled_date', fimDoDia());
-      if (faturacaoError) throw faturacaoError;
-      const faturacaoTotal = (faturacaoMes || []).reduce((acc, item) => acc + (item.total_amount || 0), 0);
-      const { data: pendentes, error: pendentesError } = await supabase.from('orders').select('total_amount').eq('status', 'pending');
-      if (pendentesError) throw pendentesError;
-      const valoresPendentes = (pendentes || []).reduce((acc, item) => acc + (item.total_amount || 0), 0);
+      const month = financeMonthRange(financeToday());
+      const monthStart = financeDateToUtcIso(month.start);
+      const monthEnd = financeDateToUtcIso(month.endExclusive);
+      const faturacaoMes: Array<{ total_amount: number | string | null }> = [];
+      for (let offset = 0; ; offset += PAGE_SIZE) {
+        const { data, error } = await supabase.from('orders')
+          .select('total_amount')
+          .eq('status', 'completed')
+          .eq('payment_status', 'paid')
+          .gte('scheduled_date', monthStart)
+          .lt('scheduled_date', monthEnd)
+          .order('scheduled_date', { ascending: true })
+          .order('id', { ascending: true })
+          .range(offset, offset + PAGE_SIZE - 1);
+        if (error) throw error;
+        const batch = data ?? [];
+        faturacaoMes.push(...batch);
+        if (batch.length < PAGE_SIZE) break;
+      }
+      const pendingOrders: Array<{ total_amount: number | string | null }> = [];
+      for (let offset = 0; ; offset += PAGE_SIZE) {
+        const { data, error } = await supabase.from('orders')
+          .select('total_amount')
+          .eq('payment_status', 'pending')
+          .order('id', { ascending: true })
+          .range(offset, offset + PAGE_SIZE - 1);
+        if (error) throw error;
+        const batch = data ?? [];
+        pendingOrders.push(...batch);
+        if (batch.length < PAGE_SIZE) break;
+      }
+      const faturacaoTotal = faturacaoMes.reduce((acc, item) => acc + Number(item.total_amount), 0);
+      const valoresPendentes = pendingOrders.reduce((acc, item) => acc + Number(item.total_amount), 0);
+      const faturacaoCompleta = faturacaoMes.length > 0 && faturacaoMes.every((item) => item.total_amount !== null && Number.isFinite(Number(item.total_amount)));
+      const pendentesCompletos = pendingOrders.length > 0 && pendingOrders.every((item) => item.total_amount !== null && Number.isFinite(Number(item.total_amount)));
       const { data: clientesRecentes, error: clientesRecentesError } = await supabase.from('clients').select('id, name, created_at').order('created_at', { ascending: false }).limit(3);
       if (clientesRecentesError) throw clientesRecentesError;
       const { data: ordensRecentes, error: ordensRecentesError } = await supabase.from('orders').select('*, clients!orders_client_id_fkey(name)').order('created_at', { ascending: false }).limit(3);
@@ -61,9 +91,9 @@ export default function AdminDashboard() {
         { titulo: 'CLIENTES', valor: totalClientes || 0, sub: 'Carteira ativa', link: '/admin/clientes', icone: '👥' },
         { titulo: 'SERVIÇOS HOJE', valor: (ordersHoje || []).length, sub: 'Ver agenda', link: '/admin/servicos', icone: '🗓️' },
         { titulo: 'ORÇAMENTOS PENDENTES', valor: orcamentosPendentes || 0, sub: 'A aguardar resposta', link: '/admin/orcamentos', icone: '📄' },
-        { titulo: 'SERVIÇOS CONCLUÍDOS', valor: servicosConcluidos || 0, sub: 'Faturados', link: '/admin/servicos', icone: '✅' },
-        { titulo: 'FATURAÇÃO (MÊS)', valor: formatarPreco(faturacaoTotal), sub: 'Serviços concluídos', link: '/admin/orcamentos', icone: '💶' },
-        { titulo: 'VALORES PENDENTES', valor: formatarPreco(valoresPendentes), sub: 'A receber', link: '/admin/servicos', icone: '⏳' },
+        { titulo: 'SERVIÇOS CONCLUÍDOS', valor: servicosConcluidos || 0, sub: 'Concluídos', link: '/admin/servicos', icone: '✅' },
+        { titulo: 'FATURAÇÃO (MÊS)', valor: faturacaoCompleta ? formatarPreco(faturacaoTotal) : '—', sub: 'Serviços concluídos e pagos', link: '/admin/financas', icone: '💶' },
+        { titulo: 'VALORES PENDENTES', valor: pendentesCompletos ? formatarPreco(valoresPendentes) : '—', sub: 'Ordens com pagamento pendente', link: '/admin/financas', icone: '⏳' },
       ]);
     } catch (err: unknown) {
       setDashboardError('Erro ao carregar métricas do dashboard.');
@@ -102,8 +132,8 @@ export default function AdminDashboard() {
       </section>
 
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-12">
-        <Link href="/admin/orcamentos" className="group relative overflow-hidden rounded-2xl bg-[#0B1B34] p-5 text-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-xl xl:col-span-4"><TrendingUp className="absolute right-5 top-5 h-6 w-6 text-cyan-300" /><p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Faturação (mês)</p><p className="mt-4 tabular-nums text-3xl font-extrabold tracking-tight">{metricasLoading ? '—' : metricByTitle('FATURAÇÃO (MÊS)')}</p><p className="mt-2 text-xs font-bold text-cyan-200">Serviços concluídos <ArrowUpRight className="ml-1 inline h-3 w-3 transition-transform group-hover:translate-x-0.5" /></p><div className="mt-5 h-1.5 rounded-full bg-white/10"><div className="h-full w-2/3 rounded-full bg-cyan-400" /></div></Link>
-        <Link href="/admin/servicos" className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-white to-amber-50/50 p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg xl:col-span-3"><Clock3 className="h-6 w-6 text-amber-500" /><p className="mt-4 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">Valores pendentes</p><p className="mt-2 tabular-nums text-2xl font-bold text-[#0B1B34]">{metricasLoading ? '—' : metricByTitle('VALORES PENDENTES')}</p><p className="mt-1 text-xs font-bold text-amber-700">A receber</p></Link>
+        <Link href="/admin/financas" className="group relative overflow-hidden rounded-2xl bg-[#0B1B34] p-5 text-white shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-xl xl:col-span-4"><TrendingUp className="absolute right-5 top-5 h-6 w-6 text-cyan-300" /><p className="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Faturação (mês)</p><p className="mt-4 tabular-nums text-3xl font-extrabold tracking-tight">{metricasLoading ? '—' : metricByTitle('FATURAÇÃO (MÊS)')}</p><p className="mt-2 text-xs font-bold text-cyan-200">Serviços concluídos e pagos <ArrowUpRight className="ml-1 inline h-3 w-3 transition-transform group-hover:translate-x-0.5" /></p><div className="mt-5 h-1.5 rounded-full bg-white/10"><div className="h-full w-2/3 rounded-full bg-cyan-400" /></div></Link>
+        <Link href="/admin/financas" className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-white to-amber-50/50 p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-lg xl:col-span-3"><Clock3 className="h-6 w-6 text-amber-500" /><p className="mt-4 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">Valores pendentes</p><p className="mt-2 tabular-nums text-2xl font-bold text-[#0B1B34]">{metricasLoading ? '—' : metricByTitle('VALORES PENDENTES')}</p><p className="mt-1 text-xs font-bold text-amber-700">Pagamento pendente</p></Link>
         <div className="grid grid-cols-2 gap-3 xl:col-span-5">{operationalCards.map(({ icon: Icon, label, metric, href, tone }) => <Link key={label} href={href} className="group rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-cyan-200 hover:shadow-lg"><Icon className={`h-5 w-5 ${tone}`} /><p className="mt-3 text-[9px] font-black uppercase tracking-[0.12em] text-slate-400">{label}</p><p className="mt-1 tabular-nums text-xl font-extrabold text-[#0B1B34]">{metricasLoading ? '—' : metricByTitle(metric)}</p></Link>)}</div>
       </section>
 

@@ -212,7 +212,10 @@ export async function exportarDadosCliente(): Promise<ActionResult<Record<string
 
   const [clientResult, propertiesResult, ordersResult, reviewsResult] = await Promise.all([
     context.supabase.from('clients').select('id, name, email, phone, address, postal_code, locality').eq('id', context.clientId).single(),
-    context.supabase.from('properties').select('*').eq('client_id', context.clientId),
+    context.supabase
+      .from('properties')
+      .select('id, client_id, label, street_address, postal_code, city, reference_notes, access_instructions, cleaning_notes, company_provides_supplies, is_active, created_at, updated_at')
+      .eq('client_id', context.clientId),
     context.supabase.from('orders').select('id, service_type, scheduled_date, total_amount, status, notes').eq('client_id', context.clientId).order('scheduled_date', { ascending: false }),
     context.supabase.from('booking_reviews').select('booking_id, rating, comment, has_issue, issue_description, created_at').eq('client_id', context.clientId),
   ])

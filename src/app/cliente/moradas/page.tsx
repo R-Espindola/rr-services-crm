@@ -49,14 +49,21 @@ export default function MoradasPage() {
       setLoading(false);
       return;
     }
-    const { data, error } = await supabase.from("properties").select("*").eq("client_id", client.id).eq("is_active", true).order("created_at", { ascending: true });
+    const { data, error } = await supabase.from("properties")
+      .select("id, label, street_address, postal_code, city, reference_notes, access_instructions, cleaning_notes, company_provides_supplies")
+      .eq("client_id", client.id)
+      .eq("is_active", true)
+      .order("created_at", { ascending: true });
     setProperties((data ?? []) as Property[]);
     if (error) setMessage("Não foi possível carregar as moradas.");
     setLoading(false);
   }
 
   useEffect(() => {
-    void loadProperties();
+    const request = window.setTimeout(() => {
+      void loadProperties();
+    }, 0);
+    return () => window.clearTimeout(request);
   }, []);
 
   function editProperty(property: Property) {

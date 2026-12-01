@@ -256,7 +256,7 @@ export default function ClienteDashboard() {
       // 5. Carregar produtos da loja
       const { data: productsData } = await supabase
         .from("products")
-        .select("*")
+        .select("id, name, description, category, price, stock_quantity, is_available, image_url")
         .eq("is_available", true)
         .gt("stock_quantity", 0)
         .order("name", { ascending: true });

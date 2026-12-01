@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 
 export interface ExtraService {
@@ -167,12 +168,17 @@ export default function ExtrasCatalogPage() {
             Gira os serviços adicionais disponíveis para orçamento e encomenda dos clientes.
           </p>
         </div>
-        <button
-          onClick={handleOpenCreate}
-          className="bg-[#0B192C] text-white hover:bg-slate-800 font-bold px-6 py-3.5 sm:py-3 rounded-xl shadow transition cursor-pointer flex items-center justify-center gap-2 text-xs sm:text-sm text-center"
-        >
-          <span>+ Adicionar Novo Serviço Extra</span>
-        </button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Link href="/admin/extras/pedidos" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-700 hover:bg-slate-50">
+            Pedidos de extras
+          </Link>
+          <button
+            onClick={handleOpenCreate}
+            className="bg-[#0B192C] text-white hover:bg-slate-800 font-bold px-6 py-3.5 sm:py-3 rounded-xl shadow transition cursor-pointer flex items-center justify-center gap-2 text-xs sm:text-sm text-center"
+          >
+            <span>+ Adicionar Novo Serviço Extra</span>
+          </button>
+        </div>
       </div>
 
       {loading ? (
