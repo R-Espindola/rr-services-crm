@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 const leadSchema = z.object({
   name: z.string().trim().min(2, "Indique o nome completo.").max(80),
   phone: z.string().trim().min(9).max(25),
-  email: z.union([z.literal(""), z.email("Indique um e-mail válido.")]).optional(),
+  email: z.union([z.literal(""), z.string().max(254).email("Indique um e-mail válido.")]).optional(),
   localidade: z.string().trim().min(2).max(120),
   tipologia: z.enum(["T0", "T1", "T2", "T3", "T4+", "Moradia"]),
   plano: z.enum(["Essencial", "Completo", "Executive", "Serviço pontual"]),
@@ -21,23 +21,6 @@ const leadSchema = z.object({
 });
 
 type LeadPayload = z.infer<typeof leadSchema>;
-
-type ClientRow = {
-  id: string;
-  name: string;
-  phone: string;
-  address: string | null;
-  email: string | null;
-  postal_code: string | null;
-  locality: string | null;
-  created_at: string | null;
-};
-
-type OrderRow = {
-  id: string;
-  client_id: string;
-  created_at: string;
-};
 
 const rateLimitWindowMs = 10 * 60 * 1000;
 const rateLimitMaxRequests = 5;
@@ -84,10 +67,11 @@ function getSupabaseAdmin() {
   });
 }
 
-function buildLeadNotes(payload: LeadPayload, consentAt: string): string {
+function buildLeadMessage(payload: LeadPayload, consentAt: string): string {
   return [
     "Lead via Landing Page.",
-    "Pedido de proposta — sem marcação confirmada.",
+    `Nome: ${payload.name}`,
+    `E-mail: ${payload.email || "Não indicado"}`,
     `Plano: ${payload.plano}`,
     `Frequência: ${payload.frequencia}`,
     `Tipologia: ${payload.tipologia}`,
@@ -97,36 +81,6 @@ function buildLeadNotes(payload: LeadPayload, consentAt: string): string {
     `Valor a definir após proposta.`,
     `RGPD consentimento: ${consentAt} — Política de Privacidade aceite para contacto deste pedido.`,
   ].join("\n");
-}
-
-async function findDuplicate(
-  supabase: ReturnType<typeof getSupabaseAdmin>,
-  normalizedPhone: string,
-): Promise<{ client: ClientRow; order: OrderRow } | null> {
-  const { data: clients, error } = await supabase
-    .from("clients")
-    .select("id, name, phone, address, email, postal_code, locality, created_at")
-    .limit(1000);
-
-  if (error) throw error;
-
-  const matchingClient = (clients as ClientRow[] | null)?.find(
-    (client) => normalizePhone(client.phone) === normalizedPhone,
-  );
-  if (!matchingClient) return null;
-
-  const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { data: recentOrders, error: ordersError } = await supabase
-    .from("orders")
-    .select("id, client_id, created_at")
-    .eq("client_id", matchingClient.id)
-    .gte("created_at", cutoff)
-    .order("created_at", { ascending: false })
-    .limit(1);
-
-  if (ordersError) throw ordersError;
-  const recentOrder = (recentOrders as OrderRow[] | null)?.[0];
-  return recentOrder ? { client: matchingClient, order: recentOrder } : null;
 }
 
 export async function POST(request: NextRequest) {
@@ -172,107 +126,17 @@ export async function POST(request: NextRequest) {
 
   const normalizedPhone = normalizePhone(payload.phone);
   const consentAt = new Date().toISOString();
-  const notes = buildLeadNotes(payload, consentAt);
+  const message = buildLeadMessage(payload, consentAt);
 
   try {
     const supabase = getSupabaseAdmin();
-    const duplicate = await findDuplicate(supabase, normalizedPhone);
-
-    if (duplicate) {
-      const { error: clientUpdateError } = await supabase
-        .from("clients")
-        .update({
-          name: payload.name,
-          phone: normalizedPhone,
-          email: payload.email || null,
-          address: `Morada a confirmar — ${payload.localidade}`,
-          locality: payload.localidade,
-        })
-        .eq("id", duplicate.client.id);
-      if (clientUpdateError) throw clientUpdateError;
-
-      const { error: orderUpdateError } = await supabase
-        .from("orders")
-        .update({
-          notes,
-          total_amount: 0,
-          status: "pending",
-          service_type: payload.plano,
-        })
-        .eq("id", duplicate.order.id);
-      if (orderUpdateError) throw orderUpdateError;
-
-      return NextResponse.json(
-        { success: true, duplicate: true },
-        { status: 200 },
-      );
-    }
-
-    const { data: client, error: clientError } = await supabase
-      .from("clients")
-      .insert({
-        name: payload.name,
-        phone: normalizedPhone,
-        email: payload.email || null,
-        address: `Morada a confirmar — ${payload.localidade}`,
-        locality: payload.localidade,
-        source_channel: "landing",
-      })
-      .select("id")
-      .single();
-
-    if (clientError || !client) throw clientError ?? new Error("Client insertion failed.");
-
-    const structuredOrder = {
-      client_id: client.id,
-      service_type: payload.plano,
-      scheduled_date: new Date().toISOString(),
-      total_amount: 0,
-      status: "pending",
-      notes,
-      requested_plan: payload.plano,
-      requested_frequency: payload.frequencia,
-      property_typology: payload.tipologia,
-      preferred_contact: payload.melhorContacto,
-      preferred_contact_time: payload.melhorHorario || null,
-      rgpd_consent_given_at: consentAt,
-      lead_source: "landing-page",
-    };
-
-    let orderError: unknown = null;
-    const structuredInsert = await supabase
-      .from("orders")
-      .insert(structuredOrder);
-    orderError = structuredInsert.error;
-
-    const missingLeadColumn = orderError
-      && typeof orderError === "object"
-      && "code" in orderError
-      && ["42703", "PGRST204"].includes(String(orderError.code));
-    if (missingLeadColumn) {
-      const fallbackInsert = await supabase
-        .from("orders")
-        .insert({
-          client_id: client.id,
-          service_type: payload.plano,
-          scheduled_date: new Date().toISOString(),
-          total_amount: 0,
-          status: "pending",
-          notes,
-        });
-      orderError = fallbackInsert.error;
-    }
-
-    if (orderError) {
-      const { error: rollbackError } = await supabase
-        .from("clients")
-        .delete()
-        .eq("id", client.id);
-      if (rollbackError) {
-        console.error("Erro ao reverter cliente após falha do pedido:", rollbackError);
-      }
-      throw orderError;
-    }
+    const { error } = await supabase.from("incoming_leads").insert({
+      channel: "landing",
+      sender_phone_or_username: normalizedPhone,
+      last_message: message,
+      status: "new",
+    });
+    if (error) throw error;
 
     return NextResponse.json(
       {
